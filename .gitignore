@@ -1,0 +1,14 @@
+bin/
+obj/
+.vs/
+.idea/
+*.user
+*.pfx
+*.snk
+client_secret*.json
+credentials/
+Release/
+artifacts/
+Profile.xml
+Paths.xml
+Library.xml
