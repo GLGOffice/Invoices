@@ -1,0 +1,16 @@
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:p="urn:glgoffice:clients:prices:v1" targetNamespace="urn:glgoffice:clients:prices:v1" elementFormDefault="qualified" version="1.0">
+  <xs:element name="Prices">
+    <xs:complexType><xs:sequence>
+      <xs:element name="Price" minOccurs="0" maxOccurs="unbounded">
+        <xs:complexType>
+          <xs:attribute name="clientId" use="required"><xs:simpleType><xs:restriction base="xs:string"><xs:pattern value="[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"/></xs:restriction></xs:simpleType></xs:attribute>
+          <xs:attribute name="productKey" use="required"><xs:simpleType><xs:restriction base="xs:token"><xs:pattern value="(sku|name):.+"/></xs:restriction></xs:simpleType></xs:attribute>
+          <xs:attribute name="currency" use="required" fixed="GEL" type="xs:string"/>
+          <xs:attribute name="amount" use="required"><xs:simpleType><xs:restriction base="xs:decimal"><xs:minInclusive value="0"/><xs:fractionDigits value="2"/></xs:restriction></xs:simpleType></xs:attribute>
+          <xs:attribute name="updatedUtc" type="xs:dateTime" use="required"/>
+        </xs:complexType>
+      </xs:element>
+    </xs:sequence></xs:complexType>
+    <xs:key name="lastPrice"><xs:selector xpath="p:Price"/><xs:field xpath="@clientId"/><xs:field xpath="@productKey"/><xs:field xpath="@currency"/></xs:key>
+  </xs:element>
+</xs:schema>

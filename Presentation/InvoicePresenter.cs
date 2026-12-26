@@ -1,0 +1,354 @@
+using GLGOffice.Invoices.Models;
+using GLGOffice.Invoices.Services;
+
+namespace GLGOffice.Invoices.Presentation;
+public enum Command
+{
+    EditInvoice, Clients, Cloud, Pdf,
+    New,
+    Open,
+    Save,
+    SaveAs,
+    Profile,
+    Preview,
+    Print,
+    Source,
+    Refresh,
+    Folder,
+    Serial,
+    Add,
+    Pick,
+    Top,
+    Up,
+    Down,
+    Bottom,
+    Delete,
+    Asc,
+    Desc
+}
+
+public interface IInvoiceView
+{
+    event Action<Command> Requested;
+    event Action Changed;
+    InvoiceType ReadInvoice();
+    void Display(InvoiceType bill);
+    void Lock(bool value) {}
+    void DirectoryPath(string path) {}
+    PartyType CurrentClient()=>new();
+    void ChooseClient(List<Customer> clients) {}
+    void Manage(Workspace store) {}
+    void ExportPdf(InvoiceType invoice) {}
+    void RemoveRows(int[] indices);
+    void MarkSort(bool ascending);
+    void Rows(List<ItemType> items, int[] selection, bool edit = false);
+    int[] Selection { get; }
+
+    int SortColumn { get; }
+
+    DateTime Day { get; }
+
+    string Number { set; }
+
+    bool Confirm(string question);
+    string? Choose(Command command, string suggestion);
+    Product[] Pick(IEnumerable<Product> catalog);
+    void Status(string? file, bool dirty, string? source, int count, string? folder);
+    void Error(string message);
+    void Print(InvoiceType bill, bool preview);
+    void Lookup(Func<string, Product?> find);
+}
+
+public sealed class InvoicePresenter
+{
+    readonly IInvoiceView view;
+    readonly IInvoiceStorage documents;
+    readonly IProductCatalog products;
+    readonly string settings, profile;
+    Paths paths = new();
+    string? filename;
+    bool dirty,locked;
+    readonly Workspace store;
+    string? loadedHash;
+    string LibraryPath=>Path.Combine(Path.GetDirectoryName(settings)!,"Library.xml");
+    Dictionary<string, Product> catalog = new(StringComparer.OrdinalIgnoreCase);
+    public InvoicePresenter(IInvoiceView view, string home,IInvoiceStorage documents,IProductCatalog products)
+    {
+        this.view = view;this.documents=documents;this.products=products;
+        store=new(home);
+        settings = Path.Combine(home, "Paths.xml");
+        profile = Path.Combine(home, "Profile.xml");
+        view.Requested += Run;
+        view.Changed += () =>
+        {
+            if (!dirty)
+            {
+                dirty = true;
+                Update();
+            }
+        };
+        view.Lookup(code => catalog.TryGetValue(code,out var p)?store.Priced(p,view.CurrentClient()):null);
+    }
+
+    public void Start()
+    {
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(settings)!);
+            store.Select();
+            if(File.Exists(LibraryPath)){
+                var selected=Documents.Load<Library>(LibraryPath);
+                store.Select(selected.Account,selected.Folder);
+            }
+            if (File.Exists(settings))
+                paths = Documents.Load<Paths>(settings);
+        }
+        catch (Exception e)
+        {
+            view.Error(e.GetBaseException().Message);
+        }
+
+        view.DirectoryPath(store.Cache);
+        Run(Command.New);
+        if (!string.IsNullOrEmpty(paths.Catalog))
+            Run(Command.Refresh);
+    }
+
+    void Update() => view.Status(filename, dirty, paths.Catalog, catalog.Count, paths.PdfRoot);
+    public bool MayClose() => !dirty || view.Confirm("გაუქმდეს შეუნახავი ცვლილებები?");
+    void Show(InvoiceType bill, string? file)
+    {
+        var hash=file==null?null:Workspace.Hash(File.ReadAllBytes(file));
+        view.Display(bill);
+        loadedHash=hash;
+        locked=file!=null;
+        view.Lock(locked);
+        filename = file;
+        dirty = false;
+    }
+
+    void NewInvoice()
+    {
+        using var stream = Documents.Asset("Assets.Defaults.xml");
+        var p = Documents.Read<Profile>(stream);
+        if (File.Exists(profile))
+        {
+            try
+            {
+                p = Documents.Load<Profile>(profile);
+            }
+            catch (Exception ex)
+            {
+                view.Error(ex.GetBaseException().Message);
+            }
+        }
+
+        var b = new InvoiceType
+        {
+            Supplier = p.Supplier,
+            BankDetails = p.BankDetails,
+            Note = p.Note
+        };
+        if (Directory.Exists(paths.PdfRoot))
+            b.Number = Documents.Serial(paths.PdfRoot, b.Date);
+        Show(b, null);
+    }
+
+    bool Folder()
+    {
+        if (view.Choose(Command.Folder, paths.PdfRoot ?? "")is not string root)
+            return false;
+        paths.PdfRoot = root;
+        Documents.Write(settings, paths);
+        return true;
+    }
+
+    void Run(Command c)
+    {
+        try
+        {
+            if(locked && c is not (Command.Open or Command.New or Command.Print or Command.Preview or Command.Pdf or Command.Cloud or Command.Source or Command.Refresh or Command.Folder or Command.EditInvoice))return;
+            switch (c)
+            {
+                case Command.EditInvoice:
+                    if(locked && view.Confirm("ინვოისი დაცულია. ნამდვილად გსურთ რედაქტირება?"))
+                    { locked=false;view.Lock(false); }
+                    break;
+                case Command.Clients:store.Reload();view.ChooseClient(store.Book.Clients);break;
+                case Command.Pdf:
+                    var pdf=view.ReadInvoice();Documents.Check(pdf);view.ExportPdf(pdf);break;
+                case Command.Cloud:
+                    if(dirty){view.Error("ჯერ შეინახეთ ცვლილებები.");break;}
+                    var prior=store.Cache;
+                    view.Manage(store);
+                    view.DirectoryPath(store.Cache);
+                    if(prior!=store.Cache)NewInvoice();
+                    else if(filename!=null && File.Exists(filename)&&Workspace.Hash(File.ReadAllBytes(filename))!=loadedHash)
+                        Show(documents.Open(filename),filename);
+                    break;
+                case Command.New:
+                    if (MayClose())
+                        NewInvoice();
+                    break;
+                case Command.Open:
+                    if (view.Choose(c, "")is string file && MayClose())
+                        Show(documents.Open(file), file);
+                    break;
+                case Command.Save:
+                case Command.SaveAs:
+                    var bill = view.ReadInvoice();
+                    Documents.Check(bill);
+                    string? target = c == Command.Save ? filename : null;
+                    target ??= view.Choose(Command.SaveAs, "Invoice-" + string.Concat(bill.Number.Where(char.IsLetterOrDigit)) + ".xml");
+                    if (target != null)
+                    {
+                        if(Workspace.Reserved(Path.GetFileName(target)))throw new IOException("Clients.xml — დაცული ფაილი");
+                        if(string.Equals(target,filename,StringComparison.OrdinalIgnoreCase) && File.Exists(target)&&Workspace.Hash(File.ReadAllBytes(target))!=loadedHash)
+                            throw new IOException("ფაილი შეიცვალა. შეინახეთ სხვა სახელით.");
+                        documents.Save(target, bill);
+                        loadedHash=Workspace.Hash(File.ReadAllBytes(target));
+                        store.Remember(bill);
+                        filename = target;
+                        dirty = false;
+                    }
+
+                    break;
+                case Command.Profile:
+                    if (view.Confirm("შენახული გამყიდველი, ბანკი და შენიშვნა გამოიყენოთ ახალ ინვოისებში?"))
+                    {
+                        var b = view.ReadInvoice();
+                        Documents.Write(profile, new Profile { Supplier = b.Supplier, BankDetails = b.BankDetails, Note = b.Note });
+                    }
+
+                    break;
+                case Command.Preview:
+                case Command.Print:
+                    var invoice = view.ReadInvoice();
+                    Documents.Check(invoice);
+                    view.Print(invoice, c == Command.Preview);
+                    break;
+                case Command.Source:
+                case Command.Refresh:
+                    var src = c == Command.Source ? null : paths.Catalog;
+                    src ??= view.Choose(Command.Source, "");
+                    if (src == null)
+                        break;
+                    catalog = products.Load(src).ToDictionary(i => i.Code, StringComparer.OrdinalIgnoreCase);
+                    paths.Catalog = src;
+                    Documents.Write(settings, paths);
+                    break;
+                case Command.Folder:
+                    Folder();
+                    break;
+                case Command.Serial:
+                    if (Directory.Exists(paths.PdfRoot) || Folder())
+                        view.Number = Documents.Serial(paths.PdfRoot!, view.Day);
+                    break;
+                default:
+                    Edit(c);
+                    break;
+            }
+        }
+        catch (Exception e)
+        {
+            view.Error(e.GetBaseException().Message);
+        }
+        finally
+        {
+            Update();
+        }
+    }
+
+    void Edit(Command c)
+    {
+        var indices = view.Selection;
+        if (c == Command.Delete)
+        {
+            if (indices.Length > 0 && view.Confirm($"წაიშალოს {indices.Length} სტრიქონი?"))
+            {
+                view.RemoveRows(indices);
+                dirty = true;
+            }
+
+            return;
+        }
+
+        var items = view.ReadInvoice().Items;
+        if (c is Command.Add or Command.Pick)
+        {
+            int start = items.Count;
+            if (c == Command.Add)
+                items.Add(new() { Quantity = 1 });
+            else
+            {
+                if (catalog.Count == 0)
+                    Run(Command.Source);
+                if (catalog.Count == 0)
+                    return;
+                foreach (var p in view.Pick(catalog.Values.Select(p=>store.Priced(p,view.CurrentClient()))))
+                    items.Add(new() { Article = p.Code, Name = p.Name, Unit = p.Unit, UnitPrice = p.Price, Quantity = 1 });
+            }
+
+            if (items.Count == start)
+                return;
+            indices = Enumerable.Range(start, items.Count - start).ToArray();
+        }
+        else
+        {
+            indices = Reorder(items, indices, c, view.SortColumn);
+        }
+
+        view.Rows(items, indices, c == Command.Add);
+        if (c is Command.Asc or Command.Desc)
+            view.MarkSort(c == Command.Asc);
+        dirty = true;
+    }
+
+    public static int[] Reorder(List<ItemType> rows, int[] indices, Command c, int column)
+    {
+        var selected = indices.Select(i => rows[i]).ToHashSet();
+        bool Mark(ItemType i) => selected.Contains(i);
+        IEnumerable<ItemType> ordered = rows;
+        switch (c)
+        {
+            case Command.Delete:
+                rows.RemoveAll(Mark);
+                break;
+            case Command.Top:
+                ordered = rows.OrderByDescending(Mark);
+                break;
+            case Command.Bottom:
+                ordered = rows.OrderBy(Mark);
+                break;
+            case Command.Up:
+            case Command.Down:
+                int delta = c == Command.Up ? -1 : 1;
+                foreach (int i in delta < 0 ? indices.Order() : indices.OrderDescending())
+                {
+                    int j = i + delta;
+                    if (j >= 0 && j < rows.Count && !Mark(rows[j]))
+                        (rows[i], rows[j]) = (rows[j], rows[i]);
+                }
+
+                break;
+            case Command.Asc:
+            case Command.Desc:
+                object Key(ItemType i) => column switch
+                {
+                    0 => i.Article ?? "",
+                    1 => i.Name,
+                    2 => i.Unit ?? "",
+                    3 => i.Quantity,
+                    4 => i.UnitPrice,
+                    _ => i.Quantity * i.UnitPrice
+                };
+                ordered = c == Command.Asc ? rows.OrderBy(Key) : rows.OrderByDescending(Key);
+                break;
+        }
+
+        var result = ordered.ToList();
+        rows.Clear();
+        rows.AddRange(result);
+        return Enumerable.Range(0, rows.Count).Where(i => Mark(rows[i])).ToArray();
+    }
+}

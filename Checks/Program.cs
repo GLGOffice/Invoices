@@ -1,0 +1,208 @@
+using GLGOffice.Invoices.Services;
+using GLGOffice.Invoices.Models;
+using GLGOffice.Invoices.Presentation;
+using System.Globalization;
+
+CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+static void Test(bool ok, string title)
+{
+    if (!ok)
+        throw new Exception(title);
+    Console.WriteLine("PASS " + title);
+}
+
+var temp = Directory.CreateTempSubdirectory();
+try
+{
+    using var asset = Documents.Asset("Assets.Defaults.xml");
+    var profile = Documents.Read<Profile>(asset);
+    Test(profile.Supplier.TradeName == "GLGOffice" && profile.BankDetails.Account == "", "Embedded seller and bank");
+    profile.BankDetails=new(){Bank="Test Bank",BankCode="TEST",Account="DEMO"};
+    string path = Path.Combine(temp.FullName, "example.xml");
+    if(args.Length>0){var sample=new InvoiceType{Date=new DateTime(2026,12,19),Number="25002",Supplier=profile.Supplier,Client=new(){Name="სატესტო კლიენტი"},BankDetails=profile.BankDetails,Note=profile.Note,Items=[new(){Article="212020",Name="მეტალის ბურღი D2.0",Quantity=2,UnitPrice=3}]}; InvoicePage.Export(sample,args[0]);InvoicePage.Export(sample,Path.ChangeExtension(args[0],"compact.pdf"),InvoiceTheme.Compact);Documents.Write(Path.ChangeExtension(args[0],"xml"),sample);sample.Items=Enumerable.Repeat(sample.Items[0],35).ToList(); InvoicePage.Export(sample,Path.Combine(temp.FullName,"multi.pdf"));Test(InvoicePage.Count(sample)==3,"PDF pagination");}
+    var seller = profile.Supplier;
+    seller.Name = "გამყიდველი & კომპანია";
+    var bill = new InvoiceType
+    {
+        Supplier = seller,
+        Client = new()
+        {
+            Name = "კლიენტი",
+            TaxId = "001234567",
+            TradeName = "New"
+        },
+        Number = "26003",
+        Date = new DateTime(2026, 12, 19),
+        BankDetails = profile.BankDetails,
+        Note = "ზედა\nქვედა",
+        Items = [new()
+        {
+            Name = "პროდუქცია",
+            Article = "002",
+            Quantity = 1.25m,
+            UnitPrice = 9.99m
+        }, new()
+        {
+            Name = "უფასო",
+            Quantity = 1,
+            UnitPrice = 0
+        }
+
+        ]
+    };
+    foreach(var theme in InvoiceTheme.All)
+    {
+        var slots=theme.Fields(bill,600).ToList();
+        Test(slots.Select(x=>x.Key).Distinct().Count()==slots.Count && slots.Count(x=>x.Editable)==18,theme.Id+" overlay bindings");
+        Test(slots.All(x=>x.X>=0&&x.Y>=0&&x.X+x.W<=812&&x.Y+x.H<=1132),theme.Id+" page bounds");
+        Test(!slots.Any(a=>slots.Any(b=>a.Key!=b.Key&&a.Key!="Rule"&&b.Key!="Rule"&&a.X<b.X+b.W&&b.X<a.X+a.W&&a.Y<b.Y+b.H&&b.Y<a.Y+a.H)),theme.Id+" disjoint fields");
+        var many=new InvoiceType{Items=Enumerable.Repeat(bill.Items[0],theme.RowsPerPage+1).ToList()};
+        Test(InvoicePage.Count(many,theme)==2 && InvoicePage.Layout(many,1,theme).All(m=>m.Y+m.H<=1132),theme.Id+" pagination");
+    }
+    Documents.Write(path, bill);
+    var copy = Documents.Load<InvoiceType>(path);
+    Test(copy.Supplier.Name == seller.Name && copy.Note == bill.Note && copy.Client.TaxId == "001234567" && copy.Items.Count == 2 && copy.Items[0].Quantity == 1.25m, "XML v1 round trip");
+    Test(copy.Items.Sum(x => x.Quantity * x.UnitPrice) == 12.4875m, "Decimal total");
+    var migration=new Workspace(Path.Combine(temp.FullName,"legacy"));
+    migration.Select();
+    var legacy=new ClientBook();legacy.Remember(copy,DateTime.UtcNow);Documents.Write(migration.Sidecar,legacy);
+    migration.Select();
+    Test(File.Exists(migration.PriceFile)&&migration.Book.Clients.Count==1&&Directory.GetFiles(Path.Combine(migration.Root,"Backups")).Length==1,"Temporary sidecar upgrade and backup");
+    var first=new Workspace(Path.Combine(temp.FullName,"a"));first.Select("a","folder");
+    var second=new Workspace(Path.Combine(temp.FullName,"b"));second.Select("a","folder");
+    var remote=new FakeFolder();
+    var filename="Invoice-1.xml";
+    var one=Path.Combine(first.Cache,filename);
+    var two=Path.Combine(second.Cache,filename);
+    var pr=new Progress<string>();
+    Documents.Write(one,copy);first.Remember(copy);if(args.Length>0)File.Copy(first.Sidecar,Path.ChangeExtension(args[0],"clients.xml"),true);
+    await first.Sync(remote,pr,default);
+    Test(remote.Files.Count==3 && remote.Files.ContainsKey("Prices.xml") && remote.Files.ContainsKey("Clients.xml"),"Invoice and sidecar upload");
+    await second.Sync(remote,pr,default);
+    Test(File.Exists(two)&&second.Book.Clients.Count==1,"Fresh device download");
+    Test(second.Priced(new Product("002","x","",55),copy.Client).Price==9.99m,"Customer SKU override");
+    Test(second.Priced(new Product("002","x","",55),new PartyType{Name="other"}).Price==55,"Customer isolation");
+    Test((await second.Sync(remote,pr,default)).Count==0,"Idempotent second sync");
+    var validSidecar=remote.Files["Clients.xml"];
+    remote.Files["Clients.xml"]=System.Text.Encoding.UTF8.GetBytes("<Clients xmlns='urn:glgoffice:clients:temporary:v1'><Client /></Clients>");
+    var rejectedSidecar=await second.Sync(remote,pr,default);
+    Test(rejectedSidecar.Any(m=>m.StartsWith("! Clients.xml")) && second.Book.Clients.Count==1,"Invalid sidecar is isolated");
+    remote.Files["Clients.xml"]=validSidecar;
+    copy.Note="remote edit";Documents.Write(two,copy);
+    await second.Sync(remote,pr,default);await first.Sync(remote,pr,default);
+    Test(Documents.Load<InvoiceType>(one).Note=="remote edit","Remote changes pulled");
+    copy.Note="local";Documents.Write(one,copy);
+    copy.Note="remote";Documents.Write(two,copy);
+    await second.Sync(remote,pr,default);
+    var result=await first.Sync(remote,pr,default);
+    Test(result.Any(x=>x.Contains("Conflict"))&&Documents.Load<InvoiceType>(one).Note=="local","Conflict retains local");
+    Test(Directory.GetFiles(Path.Combine(first.Root,"Conflicts")).Length==1,"Conflict keeps remote");
+    copy.Items[0].UnitPrice=12.4m;second.Remember(copy);
+    copy.Client=new(){Name="New client"};first.Remember(copy);
+    await second.Sync(remote,pr,default);await first.Sync(remote,pr,default);
+    Test(first.Book.Clients.Count==2 && first.Book.Clients.Any(c=>c.Prices.Any(p=>p.Amount==12.4m)),"Concurrent clients merged");
+    remote.Files["../unsafe.xml"]=remote.Files[filename];
+    remote.Files["bad.xml"]=[1,2,3];
+    await second.Sync(remote,pr,default);
+    Test(!File.Exists(Path.Combine(second.Root,"unsafe.xml"))&&!File.Exists(Path.Combine(second.Cache,"bad.xml")),"Unsafe and invalid files skipped");
+    try{await first.Sync(remote,pr,new CancellationToken(true));throw new Exception("Cancellation ignored");}
+    catch(OperationCanceledException){Test(true,"Sync cancelled");}
+    first.Select("other","folder");
+    Test(first.Book.Clients.Count==0&&!File.Exists(Path.Combine(first.Cache,filename)),"Separate account cache");
+    first.Import(path);
+    Test(File.Exists(Path.Combine(first.Cache,"example.xml")) && first.Book.Clients.Count==1,"Existing invoice import");
+    var xml = File.ReadAllText(path);
+    foreach (var invalid in new[]
+    {
+        xml.Replace("9.99", "9.999"),
+        xml.Replace("invoices:v1", "invoices:v2"),
+        xml.Replace("<Items>", "<Extra/><Items>"),
+        xml.Replace("1.25", "0"),
+        "<!DOCTYPE x>" + xml
+    }
+
+    )
+    {
+        bool rejected = false;
+        try
+        {
+            using var data = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(invalid));
+            Documents.Read<InvoiceType>(data);
+        }
+        catch (Exception)
+        {
+            rejected = true;
+        }
+
+        Test(rejected, "Reject invalid XML");
+    }
+
+    bill.Items[0].UnitPrice = 9.999m;
+    try
+    {
+        Documents.Write(path, bill);
+    }
+    catch (InvalidDataException)
+    {
+    }
+
+    Test(File.ReadAllText(path) == xml, "Failed export preserves invoice");
+    Test(Documents.Serial(temp.FullName, bill.Date) == "26001", "First serial");
+    var dir = temp.CreateSubdirectory("2026");
+    foreach (var file in new[]
+    {
+        "one.PDF",
+        "two.pdf",
+        "three.xml"
+    }
+
+    )
+        File.WriteAllText(Path.Combine(dir.FullName, file), "");
+    Test(Documents.Serial(temp.FullName, bill.Date) == "26003", "PDF count");
+    var view = new TestView
+    {
+        Target = path
+    };
+    var presenter = new InvoicePresenter(view,temp.FullName,new XmlInvoices(),new ExcelAddon());
+    presenter.Start();
+    view.Send(Command.Pick);
+    Test(view.Dirty && view.Selection.Length == 3 && view.Bill.Items.Count == 3, "Presenter multi-add");
+    view.Bill.Supplier.Name = "New seller";
+    view.Bill.Number = "01001";view.Bill.BankDetails=profile.BankDetails;
+    view.Bill.Client.Name = "Client";
+    view.Modify();
+    view.Send(Command.SaveAs);
+    Test(!view.Dirty && Documents.Load<InvoiceType>(path).Supplier.Name == "New seller", "Presenter export");
+    view.Send(Command.Profile);
+    view.Send(Command.New);
+    Test(view.Bill.Supplier.Name == "New seller" && view.Bill.Client.Name == "" && view.Bill.Items.Count == 0, "Reusable seller profile");
+    view.Send(Command.Open);
+    Test(view.LastError == null && view.Bill.Items.Count == 3 && view.Bill.Number == "01001", "Presenter reopen");
+    view.Answer=false;view.Send(Command.EditInvoice);view.Send(Command.Add);Test(view.Locked&&view.Bill.Items.Count==3,"Edit refusal blocks changes");view.Answer=true;view.Send(Command.EditInvoice);Test(!view.Locked,"Explicit unlock");
+    File.WriteAllText(path, "<Invalid/>");
+    view.Send(Command.Open);
+    Test(view.LastError != null && view.Bill.Number == "01001", "Invalid import retains current invoice");
+    var products = Warehouse.Read(Path.Combine(AppContext.BaseDirectory, "fixture.xlsx"));
+    Test(products.Count == 7 && products[0].Code == "001" && products[0].Price == 2.75m, "Seven warehouse tables and duplicate priority");
+    foreach (var(c, expected)in new[]
+    {
+        (Command.Top, "BCEAD"),
+        (Command.Bottom, "ADBCE"),
+        (Command.Up, "BCAED"),
+        (Command.Down, "ADBCE"),
+        (Command.Desc, "EDCBA"),
+        (Command.Asc, "ABCDE"),
+        (Command.Delete, "AD")
+    }
+
+    )
+    {
+        var items = "ABCDE".Select(x => new ItemType { Name = x.ToString() }).ToList();
+        var selected = InvoicePresenter.Reorder(items, [1, 2, 4], c, 1);
+        Test(string.Concat(items.Select(i => i.Name)) == expected && (c == Command.Delete || string.Concat(selected.Select(i => items[i].Name).Order()) == "BCE"), c.ToString());
+    }
+}
+finally
+{
+    temp.Delete(true);
+}

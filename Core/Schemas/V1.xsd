@@ -1,0 +1,77 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+           xmlns:invoices="urn:glgoffice:invoices:v1"
+           targetNamespace="urn:glgoffice:invoices:v1"
+           elementFormDefault="qualified"
+           attributeFormDefault="unqualified"
+           version="1.0">
+    
+    <xs:element name="Invoice" type="invoices:InvoiceType"/>
+
+    <xs:complexType name="InvoiceType">
+        <xs:sequence>
+            <xs:element name="Date" type="xs:date"/>
+            <xs:element name="Number" type="invoices:NonEmptyStringType"/>
+            <xs:element name="Supplier" type="invoices:PartyType"/>
+            <xs:element name="Client" type="invoices:PartyType"/>
+            <xs:element name="Items" type="invoices:ItemsType"/>
+            <xs:element name="BankDetails" type="invoices:BankDetailsType"/>
+            <xs:element name="Note" type="invoices:NonEmptyStringType" minOccurs="0"/>
+        </xs:sequence>
+    </xs:complexType>
+
+    <xs:complexType name="PartyType">
+        <xs:sequence>
+            <xs:element name="TradeName" type="invoices:NonEmptyStringType" minOccurs="0"/>
+            <xs:element name="Name" type="invoices:NonEmptyStringType"/>
+            <xs:element name="TaxId" type="invoices:NonEmptyStringType" minOccurs="0"/>
+            <xs:element name="City" type="invoices:NonEmptyStringType" minOccurs="0"/>
+            <xs:element name="Address" type="invoices:NonEmptyStringType" minOccurs="0"/>
+            <xs:element name="Phone" type="invoices:NonEmptyStringType" minOccurs="0"/>
+        </xs:sequence>
+    </xs:complexType>
+
+    <xs:complexType name="ItemsType">
+        <xs:sequence>
+            <xs:element name="Item" type="invoices:ItemType" maxOccurs="unbounded"/>
+        </xs:sequence>
+    </xs:complexType>
+
+    <xs:complexType name="ItemType">
+        <xs:sequence>
+            <xs:element name="Article" type="invoices:NonEmptyStringType" minOccurs="0"/>
+            <xs:element name="Name" type="invoices:NonEmptyStringType"/>
+            <xs:element name="Unit" type="invoices:NonEmptyStringType" minOccurs="0"/>
+            <xs:element name="Quantity" type="invoices:PositiveDecimalType"/>
+            <xs:element name="UnitPrice" type="invoices:AmountType"/>
+        </xs:sequence>
+    </xs:complexType>
+
+    <xs:complexType name="BankDetailsType">
+        <xs:sequence>
+            <xs:element name="Bank" type="invoices:NonEmptyStringType"/>
+            <xs:element name="BankCode" type="invoices:NonEmptyStringType"/>
+            <xs:element name="Account" type="invoices:NonEmptyStringType"/>
+        </xs:sequence>
+    </xs:complexType>
+
+    <xs:simpleType name="NonEmptyStringType">
+        <xs:restriction base="xs:token">
+            <xs:minLength value="1"/>
+        </xs:restriction>
+    </xs:simpleType>
+
+    <xs:simpleType name="PositiveDecimalType">
+        <xs:restriction base="xs:decimal">
+            <xs:minExclusive value="0"/>
+        </xs:restriction>
+    </xs:simpleType>
+
+    <xs:simpleType name="AmountType">
+        <xs:restriction base="xs:decimal">
+            <xs:fractionDigits value="2"/>
+            <xs:minInclusive value="0"/>
+        </xs:restriction>
+    </xs:simpleType>
+    
+</xs:schema>

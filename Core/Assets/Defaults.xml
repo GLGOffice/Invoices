@@ -1,0 +1,4 @@
+<Profile xmlns:i="urn:glgoffice:invoices:v1">
+  <Supplier><i:TradeName>GLGOffice</i:TradeName><i:Name>გამყიდველი</i:Name></Supplier>
+  <BankDetails><i:Bank/><i:BankCode/><i:Account/></BankDetails>
+</Profile>

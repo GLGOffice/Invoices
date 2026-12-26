@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+           targetNamespace="urn:glgoffice:clients:temporary:v1"
+           xmlns:i="urn:glgoffice:invoices:v1"
+           elementFormDefault="qualified" attributeFormDefault="unqualified">
+  <xs:import namespace="urn:glgoffice:invoices:v1" schemaLocation="V1.xsd"/>
+  <xs:element name="Clients">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="Client" minOccurs="0" maxOccurs="unbounded">
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="Party" type="i:PartyType"/>
+              <xs:element name="Price" minOccurs="0" maxOccurs="unbounded">
+                <xs:complexType>
+                  <xs:attribute name="Key" type="i:NonEmptyStringType" use="required"/>
+                  <xs:attribute name="Updated" type="xs:dateTime" use="required"/>
+                  <xs:attribute name="Amount" type="i:AmountType" use="required"/>
+                </xs:complexType>
+              </xs:element>
+            </xs:sequence>
+            <xs:attribute name="Updated" type="xs:dateTime" use="required"/>
+          </xs:complexType>
+        </xs:element>
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+</xs:schema>

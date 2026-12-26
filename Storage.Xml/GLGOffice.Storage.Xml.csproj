@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    
+  </PropertyGroup>
+  <ItemGroup>
+<ProjectReference Include="../Storage.Abstractions/GLGOffice.Storage.Abstractions.csproj"/>
+<ProjectReference Include="../vendor/GLGOffice.Clients/GLGOffice.Clients.csproj"/>
+<ProjectReference Include="../Sync.Abstractions/GLGOffice.Sync.Abstractions.csproj"/>
+
+  </ItemGroup>
+</Project>

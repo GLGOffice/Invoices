@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    
+  </PropertyGroup>
+  <ItemGroup>
+<ProjectReference Include="../Presentation/GLGOffice.Invoices.Presentation.csproj"/>
+<ProjectReference Include="../Excel/GLGOffice.Addons.Excel.csproj"/>
+<ProjectReference Include="../Themes/GLGOffice.Invoices.Themes.csproj"/>
+<None Update="fixture.xlsx" CopyToOutputDirectory="PreserveNewest"/>
+  </ItemGroup>
+</Project>

@@ -1,0 +1,39 @@
+<Solution>
+  <Folder Name="/Addons.Abstractions/">
+    <Project Path="Addons.Abstractions/GLGOffice.Addons.Abstractions.csproj" />
+  </Folder>
+  <Folder Name="/Core/">
+    <Project Path="Core/GLGOffice.Invoices.Core.csproj" />
+  </Folder>
+  <Folder Name="/Drive/">
+    <Project Path="Drive/GLGOffice.Drive.csproj" />
+  </Folder>
+  <Folder Name="/Excel/">
+    <Project Path="Excel/GLGOffice.Addons.Excel.csproj" />
+  </Folder>
+  <Folder Name="/GoogleDrive/">
+    <Project Path="GoogleDrive/GLGOffice.Addons.GoogleDrive.csproj" />
+  </Folder>
+  <Folder Name="/Invoices/">
+    <Project Path="Invoices/GLGOffice.Invoices/GLGOffice.Invoices.csproj" />
+  </Folder>
+  <Folder Name="/Presentation/">
+    <Project Path="Presentation/GLGOffice.Invoices.Presentation.csproj" />
+  </Folder>
+  <Folder Name="/Storage.Abstractions/">
+    <Project Path="Storage.Abstractions/GLGOffice.Storage.Abstractions.csproj" />
+  </Folder>
+  <Folder Name="/Storage.Xml/">
+    <Project Path="Storage.Xml/GLGOffice.Storage.Xml.csproj" />
+  </Folder>
+  <Folder Name="/Sync.Abstractions/">
+    <Project Path="Sync.Abstractions/GLGOffice.Sync.Abstractions.csproj" />
+  </Folder>
+  <Folder Name="/Themes/">
+    <Project Path="Themes/GLGOffice.Invoices.Themes.csproj" />
+  </Folder>
+  <Folder Name="/vendor/">
+    <Project Path="vendor/GLGOffice.Clients/GLGOffice.Clients.csproj" />
+  </Folder>
+  <Project Path="Checks/Checks.csproj" />
+</Solution>

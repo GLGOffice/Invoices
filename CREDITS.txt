@@ -1,0 +1,10 @@
+FatCow Farm-Fresh Web Icons by FatCow Web Hosting
+https://www.fatcow.com/free-icons
+Creative Commons Attribution 3.0 https://creativecommons.org/licenses/by/3.0/
+Downloaded as original 16x16 PNGs via Network Client from
+https://cdnjs.cloudflare.com/ajax/libs/fatcow-icons/20130425/FatCow_Icons16x16/
+Filenames mapped to commands. See Icons/map.txt.
+Cloud duplicates Drive, EditInvoice duplicates Edit and Clients duplicates Client.
+PDFsharp 6.2.2 (MIT) https://www.pdfsharp.net/
+Google APIs Client Library for .NET (Apache 2.0) https://github.com/googleapis/google-api-dotnet-client
+DejaVu Sans and Noto Sans. Font licenses are included alongside this file.

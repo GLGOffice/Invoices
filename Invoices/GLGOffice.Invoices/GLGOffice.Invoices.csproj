@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+  </PropertyGroup>
+  <ItemGroup>
+<ProjectReference Include="../../Presentation/GLGOffice.Invoices.Presentation.csproj"/>
+<ProjectReference Include="../../Excel/GLGOffice.Addons.Excel.csproj"/>
+<ProjectReference Include="../../GoogleDrive/GLGOffice.Addons.GoogleDrive.csproj"/>
+<ProjectReference Include="../../Themes/GLGOffice.Invoices.Themes.csproj"/>
+<Content Include="Icons/*" CopyToOutputDirectory="PreserveNewest"/>
+<PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="8.0.1"/>
+  </ItemGroup>
+</Project>

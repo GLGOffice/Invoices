@@ -1,0 +1,234 @@
+using GLGOffice.Invoices.Models;
+using GLGOffice.Invoices.Presentation;
+using GLGOffice.Invoices.Services;
+
+namespace GLGOffice.Invoices.Forms;
+public partial class MainForm : Form, IInvoiceView
+{
+    static readonly string[] Headers = ["არტიკული", "დასახელება", "ზომის ერთეული", "რაოდენობა", "ერთეულის ფასი", "თანხა"];
+    static readonly Color Ink = Color.Black, Pale = Color.FromArgb(249,251,253);
+    static readonly string[] PartyKeys = ["TradeName", "Name", "TaxId", "City", "Address", "Phone"];
+    static readonly string[] PartyLabels = ["ბრენდი", "სახელწოდება", "ს/კ", "ქალაქი", "მისამართი", "ტელეფონი"];
+    const string SumTitle = "ჯამური თანხა დღგ-ს ჩათვლით";
+    readonly Bitmap logo;
+    bool loading;
+    Func<string, Product?> lookup = _ => null;
+    public event Action<Command> Requested = delegate
+    {
+    };
+    public event Action Changed = delegate
+    {
+    };
+    public DateTime Day => date.Value.Date;
+
+    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
+    public string Number { set => fields["Number"].Text = value; }
+    public int SortColumn => sort.SelectedIndex;
+    public int[] Selection => grid.SelectedRows.Cast<DataGridViewRow>().Select(r => r.Index).Order().ToArray();
+
+    public void Lookup(Func<string, Product?> find) => lookup = find;
+    readonly ICloudAddon cloud;
+    readonly ToolbarCommand[] tools;
+    public MainForm(IEnumerable<IOfficeAddon> addons,ICloudAddon cloudAddon)
+    {
+        cloud=cloudAddon;tools=addons.SelectMany(x=>x.Commands).ToArray();
+        using var stream = Documents.Asset("Assets.Logo.png");
+        using var original = Image.FromStream(stream);
+        logo = new Bitmap(original);
+        InitializeComponent();
+        sheet.SuspendLayout();
+        BuildTools();
+        BuildPage();
+        BuildGrid();
+        PlaceFields();
+        sheet.ResumeLayout();
+        var about=new ToolStripButton("ინფორმაცია",Icons.Get("Help"),(_,_)=>MessageBox.Show(this,
+            "GLGOffice Invoices • XML v1\n\nFatCow Farm-Fresh Icons • CC BY 3.0\nhttps://www.fatcow.com/free-icons\nPDFsharp • DejaVu Sans • Noto Sans",Text))
+            {DisplayStyle=ToolStripItemDisplayStyle.Image};
+        bar.Items.Add(about);
+        workspace.Resize += (_, _) => CenterSheet();
+        Shown += (_, _) => CenterSheet();
+    }
+
+    void CenterSheet()
+    {
+        sheet.Location = new Point(Math.Max(10, (workspace.ClientSize.Width - sheet.Width) / 2) + workspace.AutoScrollPosition.X, 10 + workspace.AutoScrollPosition.Y);
+    }
+
+    void BuildTools()
+    {
+        void Add(ToolStrip t, Command c, string title, bool compact = false,string? icon=null)
+        {
+            var button = new ToolStripButton(title, Icons.Get(icon??c.ToString()), (_, _) => Requested(c))
+            {
+                DisplayStyle = compact ? ToolStripItemDisplayStyle.Image : ToolStripItemDisplayStyle.ImageAndText,
+                ToolTipText = title,
+                Padding = new Padding(3, 2, 3, 2),
+                AccessibleName = title
+            };
+            buttons[c] = button;
+            t.Items.Add(button);
+        }
+
+        Add(bar, Command.EditInvoice,"რედაქტირება");
+        Add(bar, Command.New, "ახალი");
+        Add(bar, Command.Open, "გახსნა");
+        Add(bar, Command.Save, "შენახვა");
+        Add(bar, Command.SaveAs, "შენახვა როგორც…", true);
+        bar.Items.Add(new ToolStripSeparator());
+        Add(bar,Command.Pdf,"PDF");
+        Add(bar, Command.Preview, "გადახედვა");
+        Add(bar, Command.Print, "ბეჭდვა");
+        bar.Items.Add(new ToolStripSeparator());
+        foreach(var tool in tools)
+        {
+            Command command=tool.Action switch{AddonAction.Connect=>Command.Cloud,AddonAction.SelectCatalog=>Command.Source,AddonAction.RefreshCatalog=>Command.Refresh,_=>throw new NotSupportedException()};
+            Add(bar,command,tool.Label,tool.Compact,tool.Icon);
+        }
+        Add(bar, Command.Folder, "PDF საქაღალდე",true);
+        Add(bar, Command.Profile, "გამყიდველის შენახვა",true);
+        bar.Items.Add(new ToolStripControlHost(clientPicker));
+        actions.SetBounds(24, 347, 880, 32);
+        sheet.Controls.Add(actions);
+        Add(actions, Command.Pick, "პროდუქცია (F2)");
+        Add(actions, Command.Add, "სტრიქონი");
+        actions.Items.Add(new ToolStripSeparator());
+        Add(actions, Command.Top, "თავში", true);
+        Add(actions, Command.Up, "ზემოთ", true);
+        Add(actions, Command.Down, "ქვემოთ", true);
+        Add(actions, Command.Bottom, "ბოლოში", true);
+        Add(actions, Command.Delete, "წაშლა");
+        actions.Items.Add(new ToolStripSeparator());
+        sort.Items.AddRange(Headers);
+        sort.SelectedIndex = 0;
+        sort.Width = 140;
+        actions.Items.Add(new ToolStripLabel("დალაგება"));
+        actions.Items.Add(new ToolStripControlHost(sort) { AutoSize = false, Width = 146 });
+        Add(actions, Command.Asc, "ზრდადობით", true);
+        Add(actions, Command.Desc, "კლებადობით", true);
+        strip.Items.AddRange(new ToolStripItem[] { fileStatus, sourceStatus, rowStatus, amountStatus });
+        fileStatus.Image = Icons.Get("File");
+        sourceStatus.Image = Icons.Get(Command.Source);
+        rowStatus.Image = Icons.Get("Items");
+        amountStatus.Image = Icons.Get("Bank");
+        sourceStatus.IsLink = true;
+        sourceStatus.Click += (_, _) => Requested(Command.Source);
+    }
+
+    Label Caption(string text, int x, int y, int w, int h, Color bg, float size = 9, ContentAlignment align = ContentAlignment.MiddleLeft)
+    {
+        var l = new Label
+        {
+            Text = text,
+            TextAlign = align,
+            BackColor = bg,
+            ForeColor = bg == Ink ? Color.White : Ink,
+            Font = new Font("Segoe UI", size, FontStyle.Bold),
+            UseMnemonic = false,
+            Padding = new Padding(3, 0, 3, 0)
+        };
+        if(text is "თარიღი" or "ნომერი" || y>=593)l.BorderStyle=BorderStyle.FixedSingle;
+        l.SetBounds(x, y, w, h);
+        sheet.Controls.Add(l);
+        return l;
+    }
+
+    TextBox Field(string key, string hint, int x, int y, int w, int h = 22, float size = 9, FontStyle style = FontStyle.Regular)
+    {
+        var frame = new Panel
+        {
+            BackColor = Color.FromArgb(224, 229, 233),
+            Padding = new Padding(0, 0, 0, 1)
+        };
+        frame.SetBounds(x, y, w, h);
+        var t = fields[key] = new TextBox
+        {
+            BorderStyle = BorderStyle.None,
+            AutoSize = false,
+            Font = new Font("Segoe UI", size, style),
+            BackColor = Pale,
+            AccessibleName = hint,
+            PlaceholderText = hint,
+            Name = key,
+            Multiline = key == "Note",
+            AcceptsReturn = key == "Note"
+        };
+        t.Dock = DockStyle.Fill;
+        if (t.Multiline)
+            t.ScrollBars = ScrollBars.Vertical;
+        t.Enter += (_, _) =>
+        {
+            frame.BackColor = Color.RoyalBlue;
+            t.BackColor = Color.FromArgb(231, 243, 255);
+        };
+        t.Leave += (_, _) =>
+        {
+            frame.BackColor = Color.FromArgb(224, 229, 233);
+            t.BackColor = Pale;
+        };
+        t.TextChanged += (_, _) => Touch();
+        hints.SetToolTip(t, hint);
+        frame.Controls.Add(t);
+        sheet.Controls.Add(frame);
+        return t;
+    }
+
+    void Touch()
+    {
+        if (!loading)
+            Changed();
+    }
+
+    public void Status(string? file, bool dirty, string? source, int count, string? folder)
+    {
+        fileStatus.Text = (dirty ? "* " : "") + (file == null ? "ახალი ინვოისი" : Path.GetFileName(file));
+        fileStatus.ToolTipText = file;
+        Text = fileStatus.Text + " — GLGOffice Invoices";
+        sourceStatus.Text = count == 0 ? "საწყობის არჩევა" : "საწყობი • " + count;
+        sourceStatus.ToolTipText = source;
+        buttons[Command.Folder].ToolTipText = folder ?? "აირჩიეთ PDF საქაღალდე";
+    }
+
+    public bool Confirm(string question) => MessageBox.Show(this, question, Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) == DialogResult.Yes;
+    public void Error(string message) => MessageBox.Show(this, message, Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+    public string? Choose(Command command, string suggestion)
+    {
+        if (command == Command.Folder)
+        {
+            using var f = new FolderBrowserDialog
+            {
+                SelectedPath = suggestion,
+                Description = "აირჩიეთ PDF საქაღალდე წლის გარეშე",
+                UseDescriptionForTitle = true
+            };
+            return f.ShowDialog(this) == DialogResult.OK ? f.SelectedPath : null;
+        }
+
+        using FileDialog dialog = command == Command.SaveAs ? new SaveFileDialog() : new OpenFileDialog();
+        dialog.Filter = command == Command.Source ? "Excel|*.xlsx;*.xlsm" : "Invoice XML|*.xml";
+        if(command!=Command.Source){dialog.InitialDirectory=library;dialog.RestoreDirectory=true;}
+        dialog.FileName = suggestion;
+        return dialog.ShowDialog(this) == DialogResult.OK ? dialog.FileName : null;
+    }
+
+    protected override bool ProcessCmdKey(ref Message m, Keys keys)
+    {
+        Command? c = keys switch
+        {
+            Keys.Control | Keys.N => Command.New,
+            Keys.Control | Keys.S => Command.Save,
+            Keys.Control | Keys.O => Command.Open,
+            Keys.Control | Keys.P => Command.Print,
+            Keys.F2 => Command.Pick,
+            Keys.Control | Keys.Insert => Command.Add,
+            Keys.Alt | Keys.Up => Command.Up,
+            Keys.Alt | Keys.Down => Command.Down,
+            Keys.Delete when grid.Focused && !grid.IsCurrentCellInEditMode => Command.Delete,
+            _ => null
+        };
+        if (c == null)
+            return base.ProcessCmdKey(ref m, keys);
+        Requested(c.Value);
+        return true;
+    }
+}

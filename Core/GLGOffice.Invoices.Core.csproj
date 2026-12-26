@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    
+  </PropertyGroup>
+  <ItemGroup>
+<Compile Include="../Shared/GLGOffice.Shared.Attributes/*.cs" Link="Validation/%(Filename)%(Extension)"/>
+<EmbeddedResource Include="Schemas/*.xsd;Assets/*.xml;Assets/*.png;Assets/*.ttf"/>
+  </ItemGroup>
+</Project>
