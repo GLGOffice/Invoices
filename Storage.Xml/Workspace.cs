@@ -6,6 +6,9 @@ using GLGOffice.Sync.Abstractions;
 namespace GLGOffice.Invoices.Services;
 public class Workspace(string home)
 {
+    public string? DriveInvoice {get;set;}
+    public List<Product>? DriveProducts {get;set;}
+    public string? DriveCatalogName {get;set;}
     public string Root {get;private set;}=Path.Combine(home,"Local");
     public string Cache=>Path.Combine(Root,"Invoices");
     public string Sidecar=>Path.Combine(Cache,"Clients.xml");

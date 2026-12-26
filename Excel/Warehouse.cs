@@ -19,7 +19,11 @@ public static class Warehouse
     public static List<Product> Read(string file)
     {
         using var stream = File.Open(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
-        using var zip = new ZipArchive(stream);
+        return Read(stream);
+    }
+    public static List<Product> Read(Stream stream)
+    {
+        using var zip = new ZipArchive(stream,ZipArchiveMode.Read,true);
         XElement Xml(string path)
         {
             using var input = (zip.GetEntry(path) ?? throw new InvalidDataException(path)).Open();

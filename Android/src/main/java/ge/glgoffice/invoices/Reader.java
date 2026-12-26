@@ -59,6 +59,12 @@ final class Reader {
         public String toString(){return name+" • "+id;}
     }
     List<Entry> list(String token,String folder)throws Exception{
+        return files(token,folder,false);
+    }
+    byte[] file(String token,Entry e)throws Exception{
+        return get(API+"files/"+Uri.encode(e.id)+"?alt=media&supportsAllDrives=true",token,null);
+    }
+    List<Entry> files(String token,String folder,boolean workbook)throws Exception{
         if(folder!=null&&!folder.matches("[A-Za-z0-9_-]+"))throw new IOException("Folder");
         String q="trashed=false and "+(folder==null?"mimeType='application/vnd.google-apps.folder'":"'"+folder+"' in parents");
         String page="";
@@ -74,7 +80,9 @@ final class Reader {
                 JSONObject obj=files.getJSONObject(i);
                 Entry e=new Entry(obj);
                 if(folder!=null){
-                    if(!e.name.toLowerCase(Locale.ROOT).endsWith(".xml")||obj.optString("mimeType").endsWith(".folder"))continue;
+                    String lower=e.name.toLowerCase(Locale.ROOT);
+                    if(obj.optString("mimeType").endsWith(".folder"))continue;
+                    if(workbook?!(lower.endsWith(".xlsx")||lower.endsWith(".xlsm")):!lower.endsWith(".xml"))continue;
                     if(!names.add(e.name))throw new IOException("დუბლიკატი • "+e.name);
                 }
                 result.add(e);

@@ -19,7 +19,7 @@ internal sealed class DriveDialog:Form
     readonly TextBox report=new(){ReadOnly=true,Multiline=true,ScrollBars=ScrollBars.Vertical,Dock=DockStyle.Fill};
     readonly ToolStrip commands=new(){GripStyle=ToolStripGripStyle.Hidden,Dock=DockStyle.Fill};
     readonly ToolStripStatusLabel status=new(){Spring=true,TextAlign=ContentAlignment.MiddleLeft};
-    readonly ToolStripButton login,logout,cancel,sync,refresh,import;
+    readonly ToolStripButton login,logout,cancel,sync,refresh,browse;
     readonly Button create,use;
     CancellationTokenSource? running;
     bool closePending;
@@ -44,7 +44,8 @@ internal sealed class DriveDialog:Form
         }));
         refresh=Tool("განახლება","Refresh",()=>Run(LoadFolders));
         sync=Tool("სინქრონიზაცია","Sync",()=>Run(Synchronize));
-        import=Tool("XML იმპორტი","Import",Import);
+        browse=Tool("Drive ფაილები","Browse",()=>Run(Browse));
+        folders.AccessibleName="Google Drive • საქაღალდეები";
         cancel=Tool("გაუქმება","Cancel",()=>running?.Cancel());
         body.Controls.Add(commands);body.Controls.Add(account);body.Controls.Add(full);body.Controls.Add(folders);
         var row=new FlowLayoutPanel{Dock=DockStyle.Fill};
@@ -87,7 +88,7 @@ internal sealed class DriveDialog:Form
         login.Enabled=idle&&!connected;
         logout.Enabled=idle&&(connected||drive.Configured);
         full.Enabled=idle&&!connected&&!drive.Configured;
-        cancel.Enabled=!idle;import.Enabled=idle;
+        cancel.Enabled=!idle;browse.Enabled=idle&&connected;
         use.Enabled=refresh.Enabled=folders.Enabled=name.Enabled=create.Enabled=idle&&connected;
         sync.Enabled=idle&&connected&&selected.Account==drive.Email&&selected.Folder!=null;
         if(connected)full.Checked=drive.FullAccess;
@@ -104,19 +105,52 @@ internal sealed class DriveDialog:Form
         catch(Exception e){report.Text=e.GetBaseException().Message;}
         finally{running=null;PaintState();if(closePending)Close();}
     }
-    void Import()
+    async Task Browse(CancellationToken ct)
     {
-        using var pick=new OpenFileDialog{Filter="Invoice XML|*.xml",Multiselect=true};
-        if(pick.ShowDialog(this)!=DialogResult.OK)return;
-        Run(async ct=>{
-            report.Clear();
-            foreach(var source in pick.FileNames.OrderBy(File.GetLastWriteTimeUtc))
+        if(folders.SelectedItem is not FolderItem folder)throw new InvalidOperationException("აირჩიეთ Drive საქაღალდე");
+        var remote=drive.Folder(folder.Item.Id);
+        var files=(await remote.List(ct)).Where(x=>!Workspace.Reserved(x.Name)&&
+            new[]{".xml",".xlsm",".xlsx"}.Contains(Path.GetExtension(x.Name),StringComparer.OrdinalIgnoreCase))
+            .OrderBy(x=>x.Name).Select(x=>new FolderItem(x)).ToList();
+        if(files.Count==0){report.Text="XML / Excel • ვერ მოიძებნა";return;}
+        using var dlg=new Form{Text="Google Drive • "+folder.Item.Name,ClientSize=new(640,410),StartPosition=FormStartPosition.CenterParent};
+        var list=new ListBox{Dock=DockStyle.Fill,HorizontalScrollbar=true,AccessibleName="Drive ფაილები"};
+        var query=new TextBox{Dock=DockStyle.Top,PlaceholderText="ძებნა Google Drive-ში",AccessibleName="ფაილის ძებნა"};
+        var ok=new Button{Text="გახსნა",Dock=DockStyle.Bottom,Height=34,DialogResult=DialogResult.OK};
+        dlg.Controls.AddRange([list,query,ok]);dlg.AcceptButton=ok;
+        void Filter()=>list.DataSource=files.Where(x=>x.Item.Name.Contains(query.Text,StringComparison.OrdinalIgnoreCase)).ToList();
+        query.TextChanged+=(_,_)=>Filter();list.DoubleClick+=(_,_)=>ok.PerformClick();Filter();
+        if(dlg.ShowDialog(this)!=DialogResult.OK||list.SelectedItem is not FolderItem pick)return;
+        byte[] bytes=await remote.Get(pick.Item,ct);
+        ct.ThrowIfCancellationRequested();
+        using var stream=new MemoryStream(bytes,false);
+        if(pick.Item.Name.EndsWith(".xml",StringComparison.OrdinalIgnoreCase))
+        {
+            var file=pick.Item.Name;
+            if(Path.GetFileName(file)!=file||file.IndexOfAny(Path.GetInvalidFileNameChars())>=0||files.Count(f=>string.Equals(f.Item.Name,file,StringComparison.OrdinalIgnoreCase))!=1)
+                throw new IOException("Drive • შეამოწმეთ ფაილის სახელი");
+            _=Documents.Read<GLGOffice.Invoices.Models.InvoiceType>(stream);
+            if(folder.Item.Id!=selected.Folder)SelectLibrary(new(){Account=drive.Email,Folder=folder.Item.Id,Name=folder.Item.Name});
+            var dest=Path.Combine(store.Cache,file);
+            if(File.Exists(dest))
             {
-                ct.ThrowIfCancellationRequested();
-                try{await Task.Run(()=>store.Import(source),ct);report.AppendText("+ "+Path.GetFileName(source)+Environment.NewLine);}
-                catch(Exception e) when(e is not OperationCanceledException){report.AppendText("! "+e.GetBaseException().Message+Environment.NewLine);}
+                if(!bytes.SequenceEqual(File.ReadAllBytes(dest)))throw new IOException("ფაილი განსხვავდება • ჯერ დაასინქრონეთ საქაღალდე");
             }
-        });
+            else
+            {
+                string temp=dest+"."+Guid.NewGuid().ToString("N")+".tmp";
+                try{await File.WriteAllBytesAsync(temp,bytes,ct);File.Move(temp,dest);}
+                finally{File.Delete(temp);}
+            }
+            store.DriveInvoice=dest;
+        }
+        else
+        {
+            var data=await Task.Run(()=>Warehouse.Read(stream),ct);
+            ct.ThrowIfCancellationRequested();
+            store.DriveProducts=data;store.DriveCatalogName=pick.Item.Name;
+        }
+        closePending=true;
     }
     void Login()
     {

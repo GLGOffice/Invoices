@@ -4,6 +4,7 @@
     <UseWindowsForms>true</UseWindowsForms>
   </PropertyGroup>
   <ItemGroup>
+<ProjectReference Include="../Excel/GLGOffice.Addons.Excel.csproj"/>
 <ProjectReference Include="../Addons.Abstractions/GLGOffice.Addons.Abstractions.csproj"/>
 <ProjectReference Include="../Storage.Xml/GLGOffice.Storage.Xml.csproj"/>
 <ProjectReference Include="../Drive/GLGOffice.Drive.csproj"/>

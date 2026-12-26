@@ -1,3 +1,4 @@
+using GLGOffice.Invoices.Presentation;
 using GLGOffice.Invoices.Models;
 
 namespace GLGOffice.Invoices.Forms;
@@ -25,6 +26,9 @@ partial class MainForm
             foreach(var pair in overlays)
                 if(!sheet.ClientRectangle.Contains(pair.Value.Bounds))
                     throw new InvalidOperationException("Outside editor: "+pair.Key);
+            if(buttons[Command.Clients].Placement!=ToolStripItemPlacement.Main||buttons[Command.Prices].Placement!=ToolStripItemPlacement.Main)
+                throw new InvalidOperationException("Client commands overflow");
+            fields["STradeName"].DeselectAll();
             using var image=new Bitmap(Width,Height);
             DrawToBitmap(image,new Rectangle(Point.Empty,Size));
             image.Save("Invoices-"+theme.Id+".png",System.Drawing.Imaging.ImageFormat.Png);

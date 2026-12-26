@@ -3,7 +3,7 @@ package ge.glgoffice.invoices;
 import android.app.*;
 import android.content.*;
 import android.graphics.Typeface;
-import android.net.Uri;
+
 import android.os.Bundle;
 import android.print.*;
 import android.text.*;
@@ -22,7 +22,8 @@ import static ge.glgoffice.invoices.Library.money;
 
 public final class MainActivity extends Activity {
     private static final int INK=0xff18344e,ACCENT=0xff075998,SLATE=0xff435871,LIGHT=0xffe5eff7;
-    private static final int OPEN=10,AUTH=11,STOCK=12;
+    private static final int OPEN=10,AUTH=11,STOCK=12,SYNC=13;
+    private int purpose=SYNC;
     private final ExecutorService worker=Executors.newSingleThreadExecutor();
     private Reader job;
     private Library library=new Library();
@@ -80,11 +81,11 @@ public final class MainActivity extends Activity {
         });
         text(root,"GLG   /   ინვოისები     •     მხოლოდ კითხვა",16,0xffffffff,INK,true);
         LinearLayout tools=bar(root);
-        button(tools,"Google Drive",this::drive);
-        button(tools,"XML გახსნა",()->open(OPEN));
-        button(tools,"საწყობი",()->open(STOCK));
+        button(tools,"Google Drive",()->drive(SYNC));
+        button(tools,"XML გახსნა",()->drive(OPEN));
+        button(tools,"საწყობი",()->drive(STOCK));
         button(tools,"გასვლა",this::logout);
-        status=text(root,"აირჩიეთ Drive ან გახსენით XML",13,SLATE,LIGHT,false);
+        status=text(root,"Google Drive • აირჩიეთ საქაღალდე ან ფაილი",13,SLATE,LIGHT,false);
         status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         cancel=button(root,"გაუქმება",this::stop);
         cancel.setVisibility(View.GONE);
@@ -194,14 +195,9 @@ public final class MainActivity extends Activity {
         }
     }
     @Override public void onBackPressed(){if(job!=null)stop();else if(detail!=null)home();else super.onBackPressed();}
-    private void open(int request){
+    private void drive(int mode){
         if(job!=null)return;
-        Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
-        pick.putExtra(Intent.EXTRA_ALLOW_MULTIPLE,request==OPEN);
-        try{startActivityForResult(pick,request);}catch(ActivityNotFoundException e){message("XML",e.toString());}
-    }
-    private void drive(){
-        if(job!=null)return;
+        purpose=mode;
         Reader r=start();
         AuthorizationRequest req=AuthorizationRequest.builder().setRequestedScopes(Collections.singletonList(
             new Scope("https://www.googleapis.com/auth/drive.readonly"))).build();
@@ -216,12 +212,43 @@ public final class MainActivity extends Activity {
     private void folders(AuthorizationResult result)throws Exception{
         String access=result.getAccessToken();if(access==null)throw new IOException("Drive • OAuth");
         token=access;finishJob();
-        run(r->r.list(access,null),list->{
-            if(list.isEmpty()){message("Drive","საქაღალდე ვერ მოიძებნა");return;}
-            new AlertDialog.Builder(this).setTitle("Drive • მხოლოდ კითხვა")
-                .setAdapter(new ArrayAdapter<>(this,android.R.layout.simple_list_item_1,list),(d,i)->sync(access,list.get(i)))
-                .setNegativeButton(android.R.string.cancel,null).show();
+        int mode=purpose;
+        run(r->r.list(access,null),list->choose("Google Drive • საქაღალდე",list,folder->{
+            if(mode==SYNC){sync(access,folder);return;}
+            run(r->r.files(access,folder.id,mode==STOCK),files->{
+                if(mode==OPEN)files.removeIf(e->e.name.equalsIgnoreCase("Clients.xml")||e.name.equalsIgnoreCase("Prices.xml"));
+                choose(folder.name,files,file->{
+                    if(mode==STOCK){
+                        run(r->Inventory.read(r,new ByteArrayInputStream(r.file(access,file))),stock->{
+                            inventory=stock;if(detail!=null)show(detail);
+                            say(file.name+" • "+stock.size()+" პროდუქტი");
+                        });
+                    }else run(r->{
+                        Library data=new Library();data.add(r.file(access,file));data.finish();
+                        if(data.invoices.size()!=1)throw new IOException("Invoice XML");
+                        return data.invoices.get(0);
+                    },invoice->{show(invoice);say("Google Drive • "+file.name);});
+                });
+            });
+        }));
+    }
+    private void choose(String title,List<Reader.Entry> entries,Consumer<Reader.Entry> selected){
+        if(entries.isEmpty()){message(title,"ვერ მოიძებნა");return;}
+        LinearLayout pane=new LinearLayout(this);pane.setOrientation(LinearLayout.VERTICAL);
+        EditText search=new EditText(this);search.setSingleLine();search.setHint("ძებნა Google Drive-ში");
+        pane.addView(search,-1,-2);
+        ListView results=new ListView(this);pane.addView(results,-1,dp(320));
+        ArrayAdapter<Reader.Entry> adapter=new ArrayAdapter<>(this,android.R.layout.simple_list_item_1,entries);
+        results.setAdapter(adapter);
+        search.addTextChangedListener(new TextWatcher(){
+            public void beforeTextChanged(CharSequence s,int a,int b,int c){}
+            public void onTextChanged(CharSequence s,int a,int b,int c){adapter.getFilter().filter(s);}
+            public void afterTextChanged(Editable s){}
         });
+        AlertDialog dialog=new AlertDialog.Builder(this).setTitle(title).setView(pane)
+            .setNegativeButton(android.R.string.cancel,null).create();
+        results.setOnItemClickListener((a,v,i,id)->{dialog.dismiss();selected.accept(adapter.getItem(i));});
+        dialog.show();results.requestFocus();
     }
     private void sync(String access,Reader.Entry folder){
         new AlertDialog.Builder(this).setTitle(folder.name).setMessage("განახლდეს ტელეფონის ასლი? წინა ასლი შეიცვლება. Drive უცვლელი დარჩება.")
@@ -254,29 +281,6 @@ public final class MainActivity extends Activity {
             try{folders(Identity.getAuthorizationClient(this).getAuthorizationResultFromIntent(intent));}
             catch(Exception e){failed(job,e);}return;
         }
-        if(result!=RESULT_OK||intent==null||(code!=OPEN&&code!=STOCK))return;
-        List<Uri> files=new ArrayList<>();
-        ClipData clip=intent.getClipData();
-        if(clip!=null)for(int i=0;i<clip.getItemCount();i++)files.add(clip.getItemAt(i).getUri());
-        else if(intent.getData()!=null)files.add(intent.getData());
-        if(files.isEmpty())return;
-        if(code==STOCK){
-            run(r->{try(InputStream in=getContentResolver().openInputStream(files.get(0))){return Inventory.read(r,in);}},
-                stock->{inventory=stock;if(detail!=null)show(detail);say("საწყობი • "+stock.size()+" პროდუქტი");});
-            return;
-        }
-        run(r->{
-            Library data=new Library();int size=0;
-            for(Uri uri:files)try(InputStream in=getContentResolver().openInputStream(uri)){
-                byte[] b=r.bytes(in,16*Reader.MB);
-                if((size+=b.length)>32*Reader.MB)throw new IOException("32 MB");
-                data.add(b);
-            }
-            data.finish();return data;
-        },data->{
-            library=data;contacts=data.invoices.isEmpty();filter="";say("XML • "+summary());
-            if(data.invoices.size()==1)show(data.invoices.get(0));else home();
-        });
     }
     interface Task<T>{T execute(Reader r)throws Exception;}
     private Reader start(){job=new Reader();cancel.setVisibility(View.VISIBLE);say("მიმდინარეობს…");return job;}

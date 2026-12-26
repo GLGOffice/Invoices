@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.0-beta.4
+
+- Browse Google Drive for invoices and inventory workbooks directly on Android and Windows. Keep Android read-only.
+- Keep client selection and pricing visible on Windows with F3 and F4 shortcuts.
+- Publish current sample screenshots and an Android design brief. OAuth setup requires the preview certificate registered for this build.
+
 ## 1.0.0-beta.3
 
 - Make Android read-only. Add offline Drive downloads, local XML, contact and price browsing, stock checks, RS lookup and system printing.

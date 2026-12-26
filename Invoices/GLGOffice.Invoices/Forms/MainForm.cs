@@ -75,10 +75,14 @@ public partial class MainForm : Form, IInvoiceView
         Add(bar, Command.Open, "გახსნა");
         Add(bar, Command.Save, "შენახვა");
         Add(bar, Command.SaveAs, "შენახვა როგორც…", true);
+        Add(bar,Command.Clients,"კლიენტი",false,"Client");
+        Add(bar,Command.Prices,"ფასები",false,"Bank");
+        buttons[Command.Clients].ToolTipText="კლიენტის არჩევა (F3)";
+        buttons[Command.Prices].ToolTipText="კლიენტის ფასები (F4)";
         bar.Items.Add(new ToolStripSeparator());
         Add(bar,Command.Pdf,"PDF");
-        Add(bar, Command.Preview, "გადახედვა");
-        Add(bar, Command.Print, "ბეჭდვა");
+        Add(bar, Command.Preview, "გადახედვა",true);
+        Add(bar, Command.Print, "ბეჭდვა",true);
         bar.Items.Add(new ToolStripSeparator());
         foreach(var tool in tools)
         {
@@ -87,8 +91,6 @@ public partial class MainForm : Form, IInvoiceView
         }
         Add(bar, Command.Folder, "PDF საქაღალდე",true);
         Add(bar, Command.Profile, "გამყიდველის შენახვა",true);
-        bar.Items.Add(new ToolStripControlHost(clientPicker));
-        Add(bar,Command.Prices,"კლიენტის ფასები",false,"Client");
         actions.SetBounds(24, 347, 880, 32);
         sheet.Controls.Add(actions);
         Add(actions, Command.Pick, "პროდუქცია (F2)");
@@ -221,6 +223,8 @@ public partial class MainForm : Form, IInvoiceView
             Keys.Control | Keys.O => Command.Open,
             Keys.Control | Keys.P => Command.Print,
             Keys.F2 => Command.Pick,
+            Keys.F3 => Command.Clients,
+            Keys.F4 => Command.Prices,
             Keys.Control | Keys.Insert => Command.Add,
             Keys.Alt | Keys.Up => Command.Up,
             Keys.Alt | Keys.Down => Command.Down,

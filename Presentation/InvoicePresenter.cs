@@ -122,7 +122,7 @@ public sealed class InvoicePresenter
             Run(Command.Refresh);
     }
 
-    void Update() => view.Status(filename, dirty, paths.Catalog, catalog.Count, paths.PdfRoot);
+    void Update() => view.Status(filename, dirty, store.DriveCatalogName??paths.Catalog, catalog.Count, paths.PdfRoot);
     public bool MayClose() => !dirty || view.Confirm("გაუქმდეს შეუნახავი ცვლილებები?");
     void Show(InvoiceType bill, string? file)
     {
@@ -195,9 +195,19 @@ public sealed class InvoicePresenter
                 case Command.Cloud:
                     if(dirty){view.Error("ჯერ შეინახეთ ცვლილებები.");break;}
                     var prior=store.Cache;
+                    store.DriveInvoice=null;
+                    store.DriveProducts=null;
                     view.Manage(store);
                     view.DirectoryPath(store.Cache);
-                    if(prior!=store.Cache)NewInvoice();
+                    if(prior!=store.Cache){
+                        catalog=[];store.Stock=new([]);store.DriveCatalogName=null;paths.Catalog=null;
+                        view.StockChanged(store.Stock);
+                    }
+                    if(store.DriveProducts is { } loaded){
+                        catalog=loaded;store.Stock=new(catalog);view.StockChanged(store.Stock);
+                    }
+                    if(store.DriveInvoice is string chosen)Show(documents.Open(chosen),chosen);
+                    else if(prior!=store.Cache)NewInvoice();
                     else if(filename!=null && File.Exists(filename)&&Workspace.Hash(File.ReadAllBytes(filename))!=loadedHash)
                         Show(documents.Open(filename),filename);
                     break;
@@ -247,6 +257,7 @@ public sealed class InvoicePresenter
                     break;
                 case Command.Source:
                 case Command.Refresh:
+                    if(store.DriveCatalogName!=null&&c==Command.Refresh){Run(Command.Cloud);break;}
                     var src = c == Command.Source ? null : paths.Catalog;
                     src ??= view.Choose(Command.Source, "");
                     if (src == null)
@@ -254,7 +265,7 @@ public sealed class InvoicePresenter
                     catalog = products.Load(src).ToList();
                     store.Stock=new(catalog);
                     view.StockChanged(store.Stock);
-                    paths.Catalog = src;
+                    store.DriveCatalogName=null;paths.Catalog = src;
                     Documents.Write(settings, paths);
                     break;
                 case Command.Folder:

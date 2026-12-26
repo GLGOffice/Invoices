@@ -25,18 +25,16 @@ partial class MainForm
     }
     string library="";
     Button serial=null!;
-    readonly Button clientPicker=new(){Text="კლიენტის არჩევა",Image=Icons.Get("Client"),TextImageRelation=TextImageRelation.ImageBeforeText};
     public void Lock(bool value)
     {
         foreach(var t in fields.Values)t.ReadOnly=value;
         lookupRequest?.Cancel();
-        rs.Enabled=actions.Enabled=date.Enabled=serial.Enabled=clientPicker.Enabled=!value;
+        rs.Enabled=actions.Enabled=date.Enabled=serial.Enabled=!value;
         grid.ReadOnly=value;
         if(!value)foreach(DataGridViewColumn column in grid.Columns)column.ReadOnly=column.Index==5;
         grid.ContextMenuStrip!.Enabled=!value;
-        foreach(var c in new[]{Command.Save,Command.SaveAs,Command.Profile,Command.Prices})buttons[c].Enabled=!value;
+        foreach(var c in new[]{Command.Save,Command.SaveAs,Command.Profile,Command.Clients,Command.Prices})buttons[c].Enabled=!value;
         buttons[Command.EditInvoice].Visible=value;
-        buttons[Command.EditInvoice].Text=value?"დაცულია • რედაქტირება":"რედაქტირება";
     }
     public void DirectoryPath(string path)
     {
