@@ -43,7 +43,7 @@ jobs:
           New-Item -Type Directory artifacts/dist | Out-Null
           Copy-Item README.md,CHANGELOG.md artifacts/app/
           Copy-Item DRIVE.md,CREDITS.txt artifacts/app/
-          Copy-Item Invoices/GLGOffice.Invoices/Assets/*license.txt artifacts/app/
+          Copy-Item Core/Assets/*license.txt artifacts/app/
           Compress-Archive artifacts/app/* "artifacts/dist/GLGOffice.Invoices-$v-win-x64.zip"
           Get-ChildItem artifacts/dist -File | ForEach-Object { "$((Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower())  $($_.Name)" } | Set-Content -Encoding ascii artifacts/SHA256SUMS
           Move-Item artifacts/SHA256SUMS artifacts/dist/
