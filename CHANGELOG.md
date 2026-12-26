@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.0-beta.5
+
+- Retire the Android app and its build pipeline. The release now contains Windows builds and screenshots only.
+- Support Clients V1 hierarchies, primary contacts and the separate Clients.Categories.xml catalog in Drive synchronization. Upgrade all machines together.
+
 ## 1.0.0-beta.4
 
 - Browse Google Drive for invoices and inventory workbooks directly on Android and Windows. Keep Android read-only.

@@ -9,6 +9,7 @@ namespace GLGOffice.Clients;
 
 public static class Contract
 {
+    public const string Categories="urn:glgoffice:clients:categories:v1";
     public const string Clients = "urn:glgoffice:clients:v1";
     public static string Identity(string? taxId, string name) => string.IsNullOrWhiteSpace(taxId)
         ? "name:" + name.Trim().ToUpperInvariant() : "id:" + taxId.Trim().ToUpperInvariant();
@@ -37,7 +38,7 @@ public record ContactPreset
     public string Phone {get;set;}="";
     public string? Email {get;set;}
 }
-public class Client
+public partial class Client
 {
     [XmlAttribute("id")] public Guid Id {get;set;}
     [XmlAttribute("updatedUtc")] public DateTime UpdatedUtc {get;set;}
@@ -55,11 +56,14 @@ public class Client
 }
 public sealed class DirectoryStore
 {
+    public const string CategoryFile="Clients.Categories.xml";
+    public CategoryList Categories {get;set;}=new();
     public ClientList Clients {get;set;}=new();
     public static T Parse<T>(byte[] bytes)
     {
-        if(typeof(T)!=typeof(ClientList))throw new InvalidDataException();
-        const string root="Clients", ns=Contract.Clients;
+        bool categories=typeof(T)==typeof(CategoryList);
+        if(!categories&&typeof(T)!=typeof(ClientList))throw new InvalidDataException();
+        string root=categories?"Categories":"Clients", ns=categories?Contract.Categories:Contract.Clients;
         using var input=XmlReader.Create(new MemoryStream(bytes),new XmlReaderSettings{XmlResolver=null,DtdProcessing=DtdProcessing.Prohibit,MaxCharactersInDocument=16000000});
         var xml=XDocument.Load(input,LoadOptions.SetLineInfo);
         if(xml.Root?.Name!=XName.Get(root,ns))throw new InvalidDataException("Expected "+ns);
@@ -72,9 +76,17 @@ public sealed class DirectoryStore
         var value=(T)new XmlSerializer(typeof(T)).Deserialize(data)!;
         if(value is ClientList c && c.Records.Any(x=>x.Id==Guid.Empty||x.UpdatedUtc.Kind!=DateTimeKind.Utc))
             throw new InvalidDataException("Expected nonempty client ID and UTC timestamp.");
+        if(value is CategoryList cats)
+        {
+            if(cats.Records.Any(x=>x.Id==Guid.Empty||x.UpdatedUtc!=default&&x.UpdatedUtc.Kind!=DateTimeKind.Utc))
+                throw new InvalidDataException("Invalid category.");
+            CheckLabels(cats.Records.Select(x=>x.Label));
+        }
         if(value is ClientList list)
             foreach(var item in list.Records)
             {
+                item.ValidateFields();
+                if(item.CreatedUtc==default)item.CreatedUtc=item.UpdatedUtc;
                 CheckLabels(item.Addresses.Select(a=>a.Label));
                 CheckLabels(item.Contacts.Select(a=>a.Label));
             }
@@ -96,6 +108,22 @@ public sealed class DirectoryStore
     public void Validate()
     {
         _=Encode(Clients);
+        _=Encode(Categories);
+        var cats=Categories.Records.Select(x=>x.Id).ToHashSet();
+        var records=Clients.Records.ToDictionary(x=>x.Id);
+        var done=new HashSet<Guid>();
+        foreach(var entity in records.Values)
+        {
+            if(entity.CategoryIds.Any(id=>!cats.Contains(id)))throw new InvalidDataException("Unknown category.");
+            if(entity.Links.Any(l=>l.TargetId==entity.Id||!records.ContainsKey(l.TargetId)))throw new InvalidDataException("Invalid link.");
+            var chain=new HashSet<Guid>();
+            for(Client? next=entity;next!=null&&!done.Contains(next.Id);)
+            {
+                if(!chain.Add(next.Id))throw new InvalidDataException("Hierarchy cycle.");
+                next=next.ParentId is Guid id ? records.GetValueOrDefault(id)??throw new InvalidDataException("Missing parent.") : null;
+            }
+            done.UnionWith(chain);
+        }
         if(Clients.Records.GroupBy(c=>Contract.Identity(c.TaxId,c.Name)).Any(g=>g.Count()>1))
             throw new InvalidDataException("Duplicate client identity.");
     }
@@ -103,6 +131,8 @@ public sealed class DirectoryStore
     {
         string clients=Path.Combine(folder,"Clients.xml");
         var result=new DirectoryStore();
+        var categories=Path.Combine(folder,CategoryFile);
+        if(File.Exists(categories))result.Categories=Parse<CategoryList>(File.ReadAllBytes(categories));
         if(File.Exists(clients))result.Clients=Parse<ClientList>(File.ReadAllBytes(clients));
         result.Validate();
         return result;
@@ -110,10 +140,12 @@ public sealed class DirectoryStore
     public void Merge(DirectoryStore other)
     {
         var result=new DirectoryStore();
+        result.Categories.Records=Categories.Records.Concat(other.Categories.Records).GroupBy(x=>x.Id).OrderBy(g=>g.Key)
+            .Select(g=>g.OrderByDescending(x=>x.UpdatedUtc).ThenBy(x=>x.Label,StringComparer.Ordinal).ThenBy(x=>x.Color,StringComparer.Ordinal).First()).ToList();
         result.Clients.Records=Clients.Records.Concat(other.Clients.Records).GroupBy(x=>x.Id).OrderBy(g=>g.Key)
             .Select(g=>g.OrderByDescending(x=>x.UpdatedUtc).ThenBy(x=>System.Text.Json.JsonSerializer.Serialize(x),StringComparer.Ordinal).First()).ToList();
         result.Validate();
-        Clients=result.Clients;
+        Clients=result.Clients;Categories=result.Categories;
     }
     public static void Atomic(string path,byte[] data)
     {
@@ -128,6 +160,7 @@ public sealed class DirectoryStore
         using var lease=File.Open(Path.Combine(folder,".clients.lock"),FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None);
         var latest=Read(folder);
         Merge(latest);
+        Atomic(Path.Combine(folder,CategoryFile),Encode(Categories));
         Atomic(Path.Combine(folder,"Clients.xml"),Encode(Clients));
     }
 }

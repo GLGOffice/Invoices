@@ -1,6 +1,23 @@
 <xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:c="urn:glgoffice:clients:v1" targetNamespace="urn:glgoffice:clients:v1" elementFormDefault="qualified" version="1.0">
   <xs:simpleType name="Text"><xs:restriction base="xs:token"><xs:minLength value="1"/></xs:restriction></xs:simpleType>
   <xs:simpleType name="Id"><xs:restriction base="xs:string"><xs:pattern value="[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"/></xs:restriction></xs:simpleType>
+  <xs:complexType name="Contact">
+    <xs:attribute name="label" type="c:Text" use="required"/>
+    <xs:attribute name="isPrimary" type="xs:boolean" use="required"/>
+    <xs:attribute name="value" type="c:Text" use="required"/>
+    <xs:attribute name="person" type="c:Text"/>
+  </xs:complexType>
+  <xs:complexType name="Location"><xs:complexContent><xs:extension base="c:Contact">
+    <xs:sequence minOccurs="0"><xs:element name="Latitude" type="xs:decimal"/><xs:element name="Longitude" type="xs:decimal"/></xs:sequence>
+    <xs:attribute name="country" type="c:Text"/>
+    <xs:attribute name="region" type="c:Text"/>
+    <xs:attribute name="city" type="c:Text"/>
+    <xs:attribute name="district" type="c:Text"/>
+    <xs:attribute name="street" type="c:Text"/>
+    <xs:attribute name="building" type="c:Text"/>
+    <xs:attribute name="unit" type="c:Text"/>
+    <xs:attribute name="postalCode" type="c:Text"/>
+  </xs:extension></xs:complexContent></xs:complexType>
   <xs:element name="Clients">
     <xs:complexType><xs:sequence>
       <xs:element name="Client" minOccurs="0" maxOccurs="unbounded">
@@ -22,7 +39,20 @@
             <xs:element name="Phone" type="c:Text"/>
             <xs:element name="Email" type="c:Text" minOccurs="0"/>
           </xs:sequence></xs:complexType></xs:element>
+          <xs:element name="ParentId" type="c:Id" minOccurs="0"/>
+          <xs:element name="IsTaxPayer" type="xs:boolean" minOccurs="0"/>
+          <xs:element name="CategoryId" type="c:Id" minOccurs="0" maxOccurs="unbounded"/>
+          <xs:element name="Metadata" minOccurs="0" maxOccurs="unbounded"><xs:complexType>
+            <xs:attribute name="key" type="c:Text" use="required"/><xs:attribute name="value" type="c:Text" use="required"/>
+          </xs:complexType></xs:element>
+          <xs:element name="Telephone" type="c:Contact" minOccurs="0" maxOccurs="unbounded"/>
+          <xs:element name="Email" type="c:Contact" minOccurs="0" maxOccurs="unbounded"/>
+          <xs:element name="Location" type="c:Location" minOccurs="0" maxOccurs="unbounded"/>
+          <xs:element name="Link" minOccurs="0" maxOccurs="unbounded"><xs:complexType>
+            <xs:attribute name="targetId" type="c:Id" use="required"/><xs:attribute name="label" type="c:Text" use="required"/>
+          </xs:complexType></xs:element>
         </xs:sequence>
+        <xs:attribute name="createdUtc" type="xs:dateTime"/>
         <xs:attribute name="id" type="c:Id" use="required"/>
         <xs:attribute name="updatedUtc" type="xs:dateTime" use="required"/>
         <xs:attribute name="archived" type="xs:boolean" default="false"/>

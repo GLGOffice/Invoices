@@ -1,0 +1,18 @@
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:c="urn:glgoffice:clients:categories:v1" targetNamespace="urn:glgoffice:clients:categories:v1" elementFormDefault="qualified" version="1.0">
+  <xs:simpleType name="RGB255"><xs:restriction base="xs:string">
+    <xs:pattern value="(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9]),(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9]),(25[0-5]|2[0-4][0-9]|1[0-9]{2}|[1-9]?[0-9])"/>
+  </xs:restriction></xs:simpleType>
+  <xs:element name="Categories">
+    <xs:complexType><xs:sequence>
+      <xs:element name="Category" minOccurs="0" maxOccurs="unbounded">
+        <xs:complexType>
+          <xs:attribute name="id" use="required"><xs:simpleType><xs:restriction base="xs:string"><xs:pattern value="[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"/></xs:restriction></xs:simpleType></xs:attribute>
+          <xs:attribute name="label" use="required"><xs:simpleType><xs:restriction base="xs:token"><xs:minLength value="1"/></xs:restriction></xs:simpleType></xs:attribute>
+          <xs:attribute name="color" type="c:RGB255" use="required"/>
+          <xs:attribute name="updatedUtc" type="xs:dateTime"/>
+        </xs:complexType>
+      </xs:element>
+    </xs:sequence></xs:complexType>
+    <xs:key name="categoryId"><xs:selector xpath="c:Category"/><xs:field xpath="@id"/></xs:key>
+  </xs:element>
+</xs:schema>

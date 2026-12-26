@@ -100,9 +100,17 @@ try
     var two=Path.Combine(second.Cache,filename);
     var pr=new Progress<string>();
     Documents.Write(one,copy);first.Remember(copy);if(args.Length>0)File.Copy(first.Sidecar,Path.ChangeExtension(args[0],"clients.xml"),true);
+    var categoryId=Guid.NewGuid();
+    first.DirectoryData.Categories.Records.Add(new(){Id=categoryId,Label="Wholesale",UpdatedUtc=DateTime.UtcNow});
+    var account=first.DirectoryData.Clients.Records.Single();
+    account.CategoryIds.Add(categoryId);
+    account.Phones.Add(new(){Label="Main",Value="+995555123456",IsPrimary=true});
+    account.UpdatedUtc=DateTime.UtcNow.AddSeconds(1);
+    first.DirectoryData.Save(first.Cache);
     await first.Sync(remote,pr,default);
-    Test(remote.Files.Count==3 && remote.Files.ContainsKey("Prices.xml") && remote.Files.ContainsKey("Clients.xml"),"Invoice and sidecar upload");
+    Test(remote.Files.Count==4 && remote.Files.ContainsKey("Clients.Categories.xml") && remote.Files.ContainsKey("Prices.xml") && remote.Files.ContainsKey("Clients.xml"),"Invoice and sidecar upload");
     await second.Sync(remote,pr,default);
+    Test(second.DirectoryData.Categories.Records.Single().Id==categoryId&&second.Book.Clients.Single().Party.Phone=="+995555123456","Shared categories and primary contacts");
     Test(File.Exists(two)&&second.Book.Clients.Count==1,"Fresh device download");
     Test(second.Priced(new Product("002","x","",55),copy.Client).Price==9.99m,"Customer SKU override");
     Test(second.Priced(new Product("002","x","",55),new PartyType{Name="other"}).Price==55,"Customer isolation");

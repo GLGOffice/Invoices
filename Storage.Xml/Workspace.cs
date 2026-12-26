@@ -12,6 +12,7 @@ public class Workspace(string home)
     public string Root {get;private set;}=Path.Combine(home,"Local");
     public string Cache=>Path.Combine(Root,"Invoices");
     public string Sidecar=>Path.Combine(Cache,"Clients.xml");
+    public string CategoriesFile=>Path.Combine(Cache,DirectoryStore.CategoryFile);
     public string PriceFile=>Path.Combine(Cache,"Prices.xml");
     public InvoiceDirectory DirectoryData {get;private set;}=new();
     public ClientBook Book=>Project(DirectoryData);
@@ -20,14 +21,16 @@ public class Workspace(string home)
     {
         var prices=store.Prices.Records.ToLookup(x=>x.ClientId);
         return new(){Clients=store.Clients.Records.Where(x=>!x.Archived).Select(c=>new Customer{
-            Party=new(){Name=c.Name,TaxId=c.TaxId,TradeName=c.TradeName,Phone=c.Phone,Address=c.Address,City=c.City},
-            Addresses=c.Addresses,Contacts=c.Contacts,Updated=c.UpdatedUtc,
+            Party=new(){Name=c.Name,TaxId=c.TaxId,TradeName=c.TradeName,Phone=c.Phones.Find(p=>p.IsPrimary)?.Value??c.Phone,Address=c.Locations.Find(a=>a.IsPrimary)?.Value??c.Address,City=c.Locations.Find(a=>a.IsPrimary)?.City??c.City},
+            Addresses=c.Addresses.Concat(c.Locations.Select(a=>new AddressPreset{Label=a.Label,City=a.City??"",Address=a.Value})).ToList(),
+            Contacts=c.Contacts.Concat(c.Phones.Select(p=>new ContactPreset{Label=p.Label,Person=p.Person??"",Phone=p.Value,
+                Email=c.Emails.Find(e=>e.Label==p.Label)?.Value})).ToList(),Updated=c.UpdatedUtc,
             Prices=prices[c.Id].Select(p=>new Price{Key=p.ProductKey,Amount=p.Amount,Updated=p.UpdatedUtc}).ToList()
         }).ToList()};
     }
     static InvoiceDirectory ConvertBook(ClientBook book,InvoiceDirectory current)
     {
-        var result=new InvoiceDirectory();
+        var result=new InvoiceDirectory{Categories=current.Categories,Clients=new(){Records=current.Clients.Records.ToList()}};
         foreach(var row in book.Clients)
         {
             var p=row.Party;
@@ -35,7 +38,7 @@ public class Workspace(string home)
             var client=current.Clients.Records.SingleOrDefault(c=>Contract.Identity(c.TaxId,c.Name)==key);
             if(client==null)client=new Client{Id=Contract.InitialId(key),Name=p.Name,TradeName=p.TradeName,TaxId=p.TaxId,
                 Phone=p.Phone,Address=p.Address,City=p.City,UpdatedUtc=row.Updated.ToUniversalTime()};
-            result.Clients.Records.Add(client);
+            if(!result.Clients.Records.Contains(client))result.Clients.Records.Add(client);
             foreach(var price in row.Prices)result.Prices.Records.Add(new(){ClientId=client.Id,ProductKey=price.Key,
                 Amount=price.Amount,UpdatedUtc=price.Updated.ToUniversalTime()});
         }
@@ -103,7 +106,7 @@ public class Workspace(string home)
         return price==null?p:p with{Price=price.Amount};
     }
     public static string Hash(byte[] bytes)=>Convert.ToHexString(SHA256.HashData(bytes));
-    public static bool Reserved(string name)=>name.Equals("Clients.xml",StringComparison.OrdinalIgnoreCase)||name.Equals("Prices.xml",StringComparison.OrdinalIgnoreCase);
+    public static bool Reserved(string name)=>name.Equals(DirectoryStore.CategoryFile,StringComparison.OrdinalIgnoreCase)||name.Equals("Clients.xml",StringComparison.OrdinalIgnoreCase)||name.Equals("Prices.xml",StringComparison.OrdinalIgnoreCase);
     static bool Safe(string n)=>n.EndsWith(".xml",StringComparison.OrdinalIgnoreCase)&&n.Length<=180&&n.Length>4&&
         !n.Any(c=>char.IsControl(c)||"<>:\"/\\|?*".Contains(c))&&
         !System.Text.RegularExpressions.Regex.IsMatch(n,@"^(CON|AUX|PRN|NUL|COM\d|LPT\d)\s*\.",System.Text.RegularExpressions.RegexOptions.IgnoreCase);
@@ -165,24 +168,27 @@ public class Workspace(string home)
         {
             ct.ThrowIfCancellationRequested();
             Reload();
-            if(entries["Clients.xml"].Count()>1||entries["Prices.xml"].Count()>1)throw new IOException("Duplicate directory files");
+            if(entries[DirectoryStore.CategoryFile].Count()>1||entries["Clients.xml"].Count()>1||entries["Prices.xml"].Count()>1)throw new IOException("Duplicate directory files");
+            var cat=entries[DirectoryStore.CategoryFile].SingleOrDefault();
+            var categories=cat==null?null:await remote.Get(cat,ct);
             var c=entries["Clients.xml"].SingleOrDefault();
             var p=entries["Prices.xml"].SingleOrDefault();
             if(c==null&&p!=null)throw new InvalidDataException("Missing remote Clients.xml");
             var contacts=c==null?null:await remote.Get(c,ct);
             var prices=p==null?null:await remote.Get(p,ct);
-            if(contacts==null&&DirectoryData.Clients.Records.Count==0)return messages;
+            if(categories==null&&DirectoryData.Categories.Records.Count==0&&contacts==null&&DirectoryData.Clients.Records.Count==0)return messages;
             var data=new InvoiceDirectory();
             if(contacts!=null)
             {
                 if(Legacy(contacts))data=Upgrade(contacts,Root,DirectoryData);
                 else data.Clients=InvoiceDirectory.Parse<ClientList>(contacts);
             }
+            if(categories!=null)data.Categories=InvoiceDirectory.Parse<CategoryList>(categories);
             if(prices!=null)data.Merge(new(){Prices=InvoiceDirectory.Parse<PriceList>(prices)});
             data.Validate();
             DirectoryData.Merge(data);
             DirectoryData.Save(Cache);
-            foreach(var pair in new[]{(Sidecar,c,contacts),(PriceFile,p,prices)})
+            foreach(var pair in new[]{(CategoriesFile,cat,categories),(Sidecar,c,contacts),(PriceFile,p,prices)})
             {
                 ct.ThrowIfCancellationRequested();
                 string name=Path.GetFileName(pair.Item1);

@@ -28,11 +28,12 @@ public class LastPrice
 
 public sealed class InvoiceDirectory
 {
+    public CategoryList Categories {get;set;}=new();
     public ClientList Clients {get;set;}=new();
     public PriceList Prices {get;set;}=new();
     public static T Parse<T>(byte[] bytes)
     {
-        if(typeof(T)==typeof(ClientList))return DirectoryStore.Parse<T>(bytes);
+        if(typeof(T)==typeof(ClientList)||typeof(T)==typeof(CategoryList))return DirectoryStore.Parse<T>(bytes);
         if(typeof(T)!=typeof(PriceList))throw new InvalidDataException();
         const string root="Prices", ns=PriceContract.Prices;
         using var input=XmlReader.Create(new MemoryStream(bytes),new XmlReaderSettings{XmlResolver=null,DtdProcessing=DtdProcessing.Prohibit,MaxCharactersInDocument=16000000});
@@ -69,7 +70,7 @@ public sealed class InvoiceDirectory
     }
     public void Validate()
     {
-        _=Encode(Clients);_=Encode(Prices);
+        new DirectoryStore{Categories=Categories,Clients=Clients}.Validate();_=Encode(Prices);
         var ids=Clients.Records.Select(c=>c.Id).ToHashSet();
         if(Prices.Records.Any(p=>!ids.Contains(p.ClientId)))throw new InvalidDataException("Prices.xml references an unknown client.");
         if(Clients.Records.GroupBy(c=>Contract.Identity(c.TaxId,c.Name)).Any(g=>g.Count()>1))
@@ -79,6 +80,8 @@ public sealed class InvoiceDirectory
     {
         string clients=Path.Combine(folder,"Clients.xml"),prices=Path.Combine(folder,"Prices.xml");
         var result=new InvoiceDirectory();
+        var cat=Path.Combine(folder,DirectoryStore.CategoryFile);
+        if(File.Exists(cat))result.Categories=Parse<CategoryList>(File.ReadAllBytes(cat));
         if(File.Exists(clients))result.Clients=Parse<ClientList>(File.ReadAllBytes(clients));
         if(File.Exists(prices))result.Prices=Parse<PriceList>(File.ReadAllBytes(prices));
         result.Validate();
@@ -87,14 +90,14 @@ public sealed class InvoiceDirectory
     public void Merge(InvoiceDirectory other)
     {
         var result=new InvoiceDirectory();
-        var directory=new DirectoryStore{Clients=Clients};
-        directory.Merge(new DirectoryStore{Clients=other.Clients});
-        result.Clients=directory.Clients;
+        var directory=new DirectoryStore{Clients=Clients,Categories=Categories};
+        directory.Merge(new DirectoryStore{Clients=other.Clients,Categories=other.Categories});
+        result.Clients=directory.Clients;result.Categories=directory.Categories;
         result.Prices.Records=Prices.Records.Concat(other.Prices.Records).GroupBy(x=>(x.ClientId,x.ProductKey,x.Currency))
             .OrderBy(g=>g.Key.ClientId).ThenBy(g=>g.Key.ProductKey,StringComparer.Ordinal)
             .Select(g=>g.OrderByDescending(x=>x.UpdatedUtc).ThenByDescending(x=>x.Amount).First()).ToList();
         result.Validate();
-        Clients=result.Clients;Prices=result.Prices;
+        Clients=result.Clients;Categories=result.Categories;Prices=result.Prices;
     }
     public static void Atomic(string path,byte[] data)=>DirectoryStore.Atomic(path,data);
     public void Save(string folder)
@@ -104,6 +107,7 @@ public sealed class InvoiceDirectory
         using var lease=File.Open(Path.Combine(folder,".clients.lock"),FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None);
         var latest=Read(folder);
         Merge(latest);
+        Atomic(Path.Combine(folder,DirectoryStore.CategoryFile),Encode(Categories));
         Atomic(Path.Combine(folder,"Clients.xml"),Encode(Clients));
         Atomic(Path.Combine(folder,"Prices.xml"),Encode(Prices));
     }
