@@ -1,0 +1,10 @@
+<Invoice xmlns="urn:glgoffice:invoices:v1">
+  <Date>2026-12-26</Date><Number>26001</Number>
+  <Supplier><TradeName>GLGOffice</TradeName><Name>Demo Supply</Name><City>თბილისი</City></Supplier>
+  <Client><Name>სატესტო კლიენტი</Name><City>თბილისი</City><Address>Demo 1</Address></Client>
+  <Items>
+    <Item><Article>001</Article><Name>საქონელი 0</Name><Unit>ცალი</Unit><Quantity>2</Quantity><UnitPrice>3.25</UnitPrice></Item>
+    <Item><Article>002</Article><Name>მეტალის ბურღი D2.0</Name><Unit>ცალი</Unit><Quantity>3</Quantity><UnitPrice>2.50</UnitPrice></Item>
+  </Items>
+  <BankDetails><Bank>Demo Bank</Bank><BankCode>TEST</BankCode><Account>DEMO</Account></BankDetails>
+</Invoice>

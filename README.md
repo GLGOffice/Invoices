@@ -34,6 +34,14 @@ Open an existing workbook via the Excel add-on. It is never created, saved or de
 
 Stock checks use a cached quantity column (ნაშთი, ნაშთი საწყობში, რაოდენობა, ხელმისაწვდომი რაოდენობა, მიმდინარე ნაშთი, Stock or Available). A dash means unavailable. Quantities across rows of the same product are added together. Hover over the row warning for details. Confirm shortages before saving, exporting PDF or printing. Missing or uncached stock is not treated as zero.
 
-### Android preview
+### Price ownership
 
-Open Android in Android Studio or run gradle -p Android assembleDebug with JDK 17, Gradle 8.11.1 and Android SDK 35. Android 8 or newer is required. Enter the seller, client, products and bank details, then choose XML to create a desktop-compatible invoice through the system file picker. Export before leaving. This first preview has no library, import, Drive sync, RS lookup, inventory connection or PDF rendering. CI uses debug signing with a temporary key and a separate preview application ID. You may need to uninstall the preview before installing another build.
+GLGOffice.Invoices.Pricing owns [Prices.v1.xsd](Storage.Xml/Prices.v1.xsd) and Prices.xml. Its V1 namespace is urn:glgoffice:invoices:prices:v1. The reader also accepts the earlier urn:glgoffice:clients:prices:v1. New writes use the new namespace. Upgrade both applications on all workstations before synchronizing. Back up both files first. The price editor is on the invoice toolbar. Price records use the client UUID, normalized product key and GEL. Saves merge by newest UTC timestamp and break ties by higher amount.
+
+### Read-only Android preview
+
+Use Android 8+ with Google Play services for Drive. The XML picker works offline and can also open files from a Drive document provider. Select Clients.xml and Prices.xml together to see prices. System print offers Save as PDF. The mobile print layout is simplified. Open an existing Excel inventory from the warehouse button for local stock checks. No invoice edits, uploads or stock writes are available.
+
+For direct sync enable Drive API, configure consent for drive.readonly, register an Android OAuth client for ge.glgoffice.invoices.preview and the SHA-1 of the installed signing certificate (apksigner verify --print-certs). No client JSON is needed on Android. CI generates a temporary preview signing key. Reinstalling a later preview can require a new registration. For repeatable signing use the same local Android debug keystore. Build with JDK 17, SDK 36 and Gradle 8.11.1 via gradle -p Android assembleDebug.
+
+Choose Google Drive, approve access, select the folder and confirm replacement. Repeat to refresh. The read-only permission covers the account's Drive. The app lists folders then downloads direct XML files of the chosen folder only. The last successful snapshot stays on the device until sign-out or replacement. Only one snapshot is kept. Downloads are capped at 16 MiB per XML and 32 MiB combined. Failed or cancelled refreshes preserve the previous snapshot. Sign-out clears local data and the current token when available. Revoke the Google grant in account settings if needed.

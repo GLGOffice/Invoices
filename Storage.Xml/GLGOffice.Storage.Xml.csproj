@@ -4,6 +4,7 @@
     
   </PropertyGroup>
   <ItemGroup>
+<EmbeddedResource Include="Prices.v1.xsd" LogicalName="GLGOffice.Invoices.Pricing.Prices.v1.xsd"/>
 <ProjectReference Include="../Storage.Abstractions/GLGOffice.Storage.Abstractions.csproj"/>
 <ProjectReference Include="../vendor/GLGOffice.Clients/GLGOffice.Clients.csproj"/>
 <ProjectReference Include="../Sync.Abstractions/GLGOffice.Sync.Abstractions.csproj"/>

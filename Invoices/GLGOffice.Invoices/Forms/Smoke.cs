@@ -9,7 +9,7 @@ partial class MainForm
     {
         checking=true;
         Show();
-        Display(new InvoiceType{Number="00007",Client=new(){Name="სატესტო კლიენტი"},
+        Display(new InvoiceType{Number="00007",Supplier=new(){TradeName="GLGOffice",Name="Demo Supply",City="თბილისი"},BankDetails=new(){Bank="Demo Bank",BankCode="TEST",Account="DEMO"},Client=new(){Name="სატესტო კლიენტი"},
             Items=[new ItemType{Article="007",Name="Test",Quantity=2,UnitPrice=3.25m}]});
         Lock(true);
         for(int index=appearance.Items.Count-1;index>=0;index--)
@@ -25,6 +25,9 @@ partial class MainForm
             foreach(var pair in overlays)
                 if(!sheet.ClientRectangle.Contains(pair.Value.Bounds))
                     throw new InvalidOperationException("Outside editor: "+pair.Key);
+            using var image=new Bitmap(Width,Height);
+            DrawToBitmap(image,new Rectangle(Point.Empty,Size));
+            image.Save("Invoices-"+theme.Id+".png",System.Drawing.Imaging.ImageFormat.Png);
             if(grid.Bounds.IntersectsWith(overlays["BankTitle"].Bounds))
                 throw new InvalidOperationException("Table overlaps payment block.");
         }

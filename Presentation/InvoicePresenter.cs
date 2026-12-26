@@ -4,7 +4,7 @@ using GLGOffice.Invoices.Services;
 namespace GLGOffice.Invoices.Presentation;
 public enum Command
 {
-    EditInvoice, Clients, Cloud, Pdf,
+    EditInvoice, Clients, Prices, Cloud, Pdf,
     New,
     Open,
     Save,
@@ -36,6 +36,7 @@ public interface IInvoiceView
     void Lock(bool value) {}
     void DirectoryPath(string path) {}
     PartyType CurrentClient()=>new();
+    void EditPrices(Workspace store) {}
     void ChooseClient(List<Customer> clients) {}
     void Manage(Workspace store) {}
     void ExportPdf(InvoiceType invoice) {}
@@ -187,6 +188,7 @@ public sealed class InvoicePresenter
                     if(locked && view.Confirm("ინვოისი დაცულია. ნამდვილად გსურთ რედაქტირება?"))
                     { locked=false;view.Lock(false); }
                     break;
+                case Command.Prices:view.EditPrices(store);break;
                 case Command.Clients:store.Reload();view.ChooseClient(store.Book.Clients);break;
                 case Command.Pdf:
                     var pdf=view.ReadInvoice();Documents.Check(pdf);if(AcceptStock(pdf))view.ExportPdf(pdf);break;

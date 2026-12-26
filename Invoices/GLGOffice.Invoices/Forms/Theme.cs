@@ -17,6 +17,10 @@ partial class MainForm
         theme=InvoiceTheme.All.FirstOrDefault(t=>t.Id==saved)??InvoiceTheme.Classic;
         foreach(var variant in InvoiceTheme.All)appearance.Items.Add(variant.Id);
         appearance.SelectedItem=theme.Id;
+        date.AccessibleName="ინვოისის თარიღი";
+        appearance.AccessibleName="ინვოისის თემა";
+        sort.AccessibleName="დალაგების სვეტი";
+        grid.AccessibleName="ინვოისის პროდუქცია";
         bar.Items.Insert(0,appearance);
         clientPicker.AutoSize=true;
         clientPicker.Click+=(_,_)=>Requested(Command.Clients);
@@ -43,6 +47,8 @@ partial class MainForm
                     "STradeName"=>"ბრენდი","SName"=>"გამყიდველი","CTradeName"=>"კლიენტის ბრენდი","Note"=>"შენიშვნა",_=>slot.Key
                 };
                 var text=Field(slot.Key,hint,0,0,100,22,size,slot.Bold?FontStyle.Bold:FontStyle.Regular);
+                if(slot.Key is "CTaxId" or "CCity" or "CAddress" or "CPhone")text.AccessibleName="კლიენტი • "+hint;
+                if(slot.Key is "STaxId" or "SCity" or "SAddress" or "SPhone")text.AccessibleName="გამყიდველი • "+hint;
                 text.TextAlign=slot.Align=="C"?HorizontalAlignment.Center:HorizontalAlignment.Left;
                 if(slot.Key=="SName")text.ForeColor=Color.DimGray;
                 control=text.Parent!;

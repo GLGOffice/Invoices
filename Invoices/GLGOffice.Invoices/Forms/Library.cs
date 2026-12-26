@@ -34,7 +34,7 @@ partial class MainForm
         grid.ReadOnly=value;
         if(!value)foreach(DataGridViewColumn column in grid.Columns)column.ReadOnly=column.Index==5;
         grid.ContextMenuStrip!.Enabled=!value;
-        foreach(var c in new[]{Command.Save,Command.SaveAs,Command.Profile})buttons[c].Enabled=!value;
+        foreach(var c in new[]{Command.Save,Command.SaveAs,Command.Profile,Command.Prices})buttons[c].Enabled=!value;
         buttons[Command.EditInvoice].Visible=value;
         buttons[Command.EditInvoice].Text=value?"დაცულია • რედაქტირება":"რედაქტირება";
     }
@@ -53,6 +53,10 @@ partial class MainForm
         var ok=new Button{Dock=DockStyle.Bottom,Height=32,Text="არჩევა",Image=Icons.Get("OK"),TextImageRelation=TextImageRelation.ImageBeforeText,DialogResult=DialogResult.OK};
         var addresses=new ComboBox{DropDownStyle=ComboBoxStyle.DropDownList,Dock=DockStyle.Bottom};
         var contacts=new ComboBox{DropDownStyle=ComboBoxStyle.DropDownList,Dock=DockStyle.Bottom};
+        addresses.AccessibleName="მისამართის არჩევა";
+        contacts.AccessibleName="კონტაქტის არჩევა";
+        list.AccessibleName="შენახული კლიენტები";
+        search.AccessibleName="კლიენტის ძებნა";
         list.SelectedValueChanged+=(_,_)=>{
             addresses.Items.Clear();contacts.Items.Clear();
             addresses.Items.Add("ძირითადი მისამართი");

@@ -1,4 +1,4 @@
-<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:p="urn:glgoffice:clients:prices:v1" targetNamespace="urn:glgoffice:clients:prices:v1" elementFormDefault="qualified" version="1.0">
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:p="urn:glgoffice:invoices:prices:v1" targetNamespace="urn:glgoffice:invoices:prices:v1" elementFormDefault="qualified" version="1.0">
   <xs:element name="Prices">
     <xs:complexType><xs:sequence>
       <xs:element name="Price" minOccurs="0" maxOccurs="unbounded">

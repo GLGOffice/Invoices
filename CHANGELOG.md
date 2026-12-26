@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.0-beta.3
+
+- Make Android read-only. Add offline Drive downloads, local XML, contact and price browsing, stock checks, RS lookup and system printing.
+- Move Prices.xml to GLGOffice.Invoices.Pricing with automatic reading of legacy files. Upgrade all installations before syncing.
+- Capture Windows and emulator screenshots and label controls for screen readers.
+- Android preview signing is temporary. Configure the Android OAuth client for this build or use the system file picker.
+
 ## 1.0.0-beta.2
 
 - Select optional V1 address and contact presets, manually edit the invoice and preview client names via RS.ge.

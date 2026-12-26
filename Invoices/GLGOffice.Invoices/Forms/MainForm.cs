@@ -88,6 +88,7 @@ public partial class MainForm : Form, IInvoiceView
         Add(bar, Command.Folder, "PDF საქაღალდე",true);
         Add(bar, Command.Profile, "გამყიდველის შენახვა",true);
         bar.Items.Add(new ToolStripControlHost(clientPicker));
+        Add(bar,Command.Prices,"კლიენტის ფასები",false,"Client");
         actions.SetBounds(24, 347, 880, 32);
         sheet.Controls.Add(actions);
         Add(actions, Command.Pick, "პროდუქცია (F2)");

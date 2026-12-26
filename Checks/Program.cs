@@ -1,3 +1,4 @@
+using GLGOffice.Invoices.Pricing;
 using GLGOffice.Invoices.Services;
 using GLGOffice.Invoices.Models;
 using GLGOffice.Invoices.Presentation;
@@ -14,6 +15,25 @@ static void Test(bool ok, string title)
 var temp = Directory.CreateTempSubdirectory();
 try
 {
+    {
+        var db=new InvoiceDirectory();
+        var now=DateTime.UtcNow;
+        var id=Guid.NewGuid();
+        db.Clients.Records.Add(new(){Id=id,Name="Demo",UpdatedUtc=now});
+        void Assert(bool value,string title)=>Test(value,title);
+        void Reject(Action action,string title){try{action();}catch(Exception){Test(true,title);return;}throw new Exception(title);}
+    db.Prices.Records.Add(new(){ClientId=id,ProductKey="sku:001",Amount=3.20m,UpdatedUtc=now});
+    var bytes=InvoiceDirectory.Encode(db.Prices);
+    var old=System.Text.Encoding.UTF8.GetString(bytes).Replace("invoices:prices","clients:prices");
+    var other=new InvoiceDirectory{Prices=InvoiceDirectory.Parse<PriceList>(System.Text.Encoding.UTF8.GetBytes(old))};
+    Test(other.Prices.Records.Single().ClientId==id&&old.Contains("clients:prices"),"Legacy price namespace migration");
+    other.Prices.Records[0].Amount=0;other.Prices.Records[0].UpdatedUtc=now.AddMinutes(1);
+    db.Merge(other);Assert(db.Prices.Records.Single().Amount==0,"Newest price wins");
+    db.Prices.Records.Add(db.Prices.Records[0]);Reject(db.Validate,"Duplicate price");db.Prices.Records.RemoveAt(1);
+    db.Prices.Records[0].Amount=1.111m;Reject(db.Validate,"Reject excess precision");
+    db.Prices.Records[0].Amount=-1;Reject(db.Validate,"Reject negative");
+    db.Prices.Records[0].Amount=2;db.Prices.Records[0].ClientId=Guid.NewGuid();Reject(db.Validate,"Reject orphan");
+    }
     using var asset = Documents.Asset("Assets.Defaults.xml");
     var profile = Documents.Read<Profile>(asset);
     Test(profile.Supplier.TradeName == "GLGOffice" && profile.BankDetails.Account == "", "Embedded seller and bank");

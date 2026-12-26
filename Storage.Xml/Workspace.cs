@@ -1,3 +1,4 @@
+using GLGOffice.Invoices.Pricing;
 using GLGOffice.Clients;
 using System.Security.Cryptography;
 using GLGOffice.Invoices.Models;
@@ -9,10 +10,10 @@ public class Workspace(string home)
     public string Cache=>Path.Combine(Root,"Invoices");
     public string Sidecar=>Path.Combine(Cache,"Clients.xml");
     public string PriceFile=>Path.Combine(Cache,"Prices.xml");
-    public DirectoryStore DirectoryData {get;private set;}=new();
+    public InvoiceDirectory DirectoryData {get;private set;}=new();
     public ClientBook Book=>Project(DirectoryData);
-    public void Reload()=>DirectoryData=DirectoryStore.Read(Cache);
-    static ClientBook Project(DirectoryStore store)
+    public void Reload()=>DirectoryData=InvoiceDirectory.Read(Cache);
+    static ClientBook Project(InvoiceDirectory store)
     {
         var prices=store.Prices.Records.ToLookup(x=>x.ClientId);
         return new(){Clients=store.Clients.Records.Where(x=>!x.Archived).Select(c=>new Customer{
@@ -21,9 +22,9 @@ public class Workspace(string home)
             Prices=prices[c.Id].Select(p=>new Price{Key=p.ProductKey,Amount=p.Amount,Updated=p.UpdatedUtc}).ToList()
         }).ToList()};
     }
-    static DirectoryStore ConvertBook(ClientBook book,DirectoryStore current)
+    static InvoiceDirectory ConvertBook(ClientBook book,InvoiceDirectory current)
     {
-        var result=new DirectoryStore();
+        var result=new InvoiceDirectory();
         foreach(var row in book.Clients)
         {
             var p=row.Party;
@@ -44,13 +45,13 @@ public class Workspace(string home)
         reader.MoveToContent();
         return reader.NamespaceURI=="urn:glgoffice:clients:temporary:v1";
     }
-    static DirectoryStore Upgrade(byte[] data,string root,DirectoryStore current)
+    static InvoiceDirectory Upgrade(byte[] data,string root,InvoiceDirectory current)
     {
         var old=Documents.Read<ClientBook>(new MemoryStream(data));
         var next=ConvertBook(old,current);
         var backup=Path.Combine(root,"Backups");
         Directory.CreateDirectory(backup);
-        DirectoryStore.Atomic(Path.Combine(backup,"Clients-"+Hash(data)+".xml"),data);
+        InvoiceDirectory.Atomic(Path.Combine(backup,"Clients-"+Hash(data)+".xml"),data);
         return next;
     }
     public void Select(string? account=null,string? folder=null)
@@ -63,11 +64,11 @@ public class Workspace(string home)
         {
             var next=Upgrade(File.ReadAllBytes(file),root,new());
             string pricePath=Path.Combine(cache,"Prices.xml");
-            if(File.Exists(pricePath))next.Merge(new(){Prices=DirectoryStore.Parse<PriceList>(File.ReadAllBytes(pricePath))});
-            DirectoryStore.Atomic(pricePath,DirectoryStore.Encode(next.Prices));
-            DirectoryStore.Atomic(file,DirectoryStore.Encode(next.Clients));
+            if(File.Exists(pricePath))next.Merge(new(){Prices=InvoiceDirectory.Parse<PriceList>(File.ReadAllBytes(pricePath))});
+            InvoiceDirectory.Atomic(pricePath,InvoiceDirectory.Encode(next.Prices));
+            InvoiceDirectory.Atomic(file,InvoiceDirectory.Encode(next.Clients));
         }
-        DirectoryData=DirectoryStore.Read(cache);
+        DirectoryData=InvoiceDirectory.Read(cache);
         Root=root;
     }
     public StockIndex Stock {get;set;}=new([]);
@@ -168,13 +169,13 @@ public class Workspace(string home)
             var contacts=c==null?null:await remote.Get(c,ct);
             var prices=p==null?null:await remote.Get(p,ct);
             if(contacts==null&&DirectoryData.Clients.Records.Count==0)return messages;
-            var data=new DirectoryStore();
+            var data=new InvoiceDirectory();
             if(contacts!=null)
             {
                 if(Legacy(contacts))data=Upgrade(contacts,Root,DirectoryData);
-                else data.Clients=DirectoryStore.Parse<ClientList>(contacts);
+                else data.Clients=InvoiceDirectory.Parse<ClientList>(contacts);
             }
-            if(prices!=null)data.Merge(new(){Prices=DirectoryStore.Parse<PriceList>(prices)});
+            if(prices!=null)data.Merge(new(){Prices=InvoiceDirectory.Parse<PriceList>(prices)});
             data.Validate();
             DirectoryData.Merge(data);
             DirectoryData.Save(Cache);

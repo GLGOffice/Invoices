@@ -4,15 +4,19 @@ def props = file('../Directory.Build.props').text
 def semver = (props =~ /<Version>([^<]+)<\/Version>/)[0][1]
 android {
     namespace 'ge.glgoffice.invoices'
-    compileSdk 35
+    compileSdk 36
     defaultConfig {
         applicationId 'ge.glgoffice.invoices'
         minSdk 26
         targetSdk 35
-        versionCode 2
+        versionCode 3
         versionName semver
     }
     buildTypes {
         debug { applicationIdSuffix '.preview' }
     }
+}
+
+dependencies {
+    implementation 'com.google.android.gms:play-services-auth:22.0.0'
 }
