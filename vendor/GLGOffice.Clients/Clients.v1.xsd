@@ -11,6 +11,17 @@
           <xs:element name="City" type="c:Text" minOccurs="0"/>
           <xs:element name="Address" type="c:Text" minOccurs="0"/>
           <xs:element name="Phone" type="c:Text" minOccurs="0"/>
+          <xs:element name="AddressPreset" minOccurs="0" maxOccurs="unbounded"><xs:complexType><xs:sequence>
+            <xs:element name="Label" type="c:Text"/>
+            <xs:element name="City" type="c:Text"/>
+            <xs:element name="Address" type="c:Text"/>
+          </xs:sequence></xs:complexType></xs:element>
+          <xs:element name="ContactPreset" minOccurs="0" maxOccurs="unbounded"><xs:complexType><xs:sequence>
+            <xs:element name="Label" type="c:Text"/>
+            <xs:element name="Person" type="c:Text"/>
+            <xs:element name="Phone" type="c:Text"/>
+            <xs:element name="Email" type="c:Text" minOccurs="0"/>
+          </xs:sequence></xs:complexType></xs:element>
         </xs:sequence>
         <xs:attribute name="id" type="c:Id" use="required"/>
         <xs:attribute name="updatedUtc" type="xs:dateTime" use="required"/>

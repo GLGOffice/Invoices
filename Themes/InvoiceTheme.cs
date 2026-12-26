@@ -15,9 +15,9 @@ public record InvoiceTheme(string Id,int TableY,int RowsPerPage,int FooterGap,in
     {
         var s=bill.Supplier;
         yield return new("STradeName",6,0,288,42,s.TradeName,36,"L",true,Editable:true);
-        yield return new("Rule",7,42,304,4,"",Fill:Accent);
+        yield return new("Rule",7,41,292,5,"",Fill:Accent);
         yield return new("SName",6,50,288,32,s.Name,20,"L",true,Editable:true);
-        yield return new("Logo",297,1,81,81,"",Fill:"logo");
+        yield return new("Logo",297,0,82,82,"",Fill:"logo");
         yield return new("Heading",593,0,219,48,"INVOICE",32,"C",true,SideBySide?"blue":"gray");
         yield return new("DateLabel",593,48,111,29,"თარიღი",15,"C",true,Border:true);
         yield return new("Date",704,48,108,29,bill.Date.ToString("dd.MM.yyyy"),15,"C",true,Border:true,Editable:true);

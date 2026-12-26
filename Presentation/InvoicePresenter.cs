@@ -52,10 +52,12 @@ public interface IInvoiceView
 
     bool Confirm(string question);
     string? Choose(Command command, string suggestion);
+    Product? ChooseVariant(IEnumerable<Product> matches)=>null;
     Product[] Pick(IEnumerable<Product> catalog);
     void Status(string? file, bool dirty, string? source, int count, string? folder);
     void Error(string message);
     void Print(InvoiceType bill, bool preview);
+    void StockChanged(StockIndex index) {}
     void Lookup(Func<string, Product?> find);
 }
 
@@ -71,7 +73,7 @@ public sealed class InvoicePresenter
     readonly Workspace store;
     string? loadedHash;
     string LibraryPath=>Path.Combine(Path.GetDirectoryName(settings)!,"Library.xml");
-    Dictionary<string, Product> catalog = new(StringComparer.OrdinalIgnoreCase);
+    IReadOnlyList<Product> catalog = [];
     public InvoicePresenter(IInvoiceView view, string home,IInvoiceStorage documents,IProductCatalog products)
     {
         this.view = view;this.documents=documents;this.products=products;
@@ -87,7 +89,12 @@ public sealed class InvoicePresenter
                 Update();
             }
         };
-        view.Lookup(code => catalog.TryGetValue(code,out var p)?store.Priced(p,view.CurrentClient()):null);
+        view.Lookup(code => {
+            var matches=store.Stock.Matches(code);
+            if(matches.Length==0)return null;
+            if(matches.Length==1)return store.Priced(matches[0],view.CurrentClient());
+            return view.ChooseVariant(matches.Select(p=>store.Priced(p,view.CurrentClient())));
+        });
     }
 
     public void Start()
@@ -163,6 +170,12 @@ public sealed class InvoicePresenter
         return true;
     }
 
+    bool AcceptStock(InvoiceType bill)
+    {
+        var warnings=store.Stock.Warnings(bill.Items).Values.Distinct().ToList();
+        return warnings.Count==0||view.Confirm(string.Join(Environment.NewLine,warnings.Take(8))+"\nგავაგრძელოთ?");
+    }
+
     void Run(Command c)
     {
         try
@@ -176,7 +189,7 @@ public sealed class InvoicePresenter
                     break;
                 case Command.Clients:store.Reload();view.ChooseClient(store.Book.Clients);break;
                 case Command.Pdf:
-                    var pdf=view.ReadInvoice();Documents.Check(pdf);view.ExportPdf(pdf);break;
+                    var pdf=view.ReadInvoice();Documents.Check(pdf);if(AcceptStock(pdf))view.ExportPdf(pdf);break;
                 case Command.Cloud:
                     if(dirty){view.Error("ჯერ შეინახეთ ცვლილებები.");break;}
                     var prior=store.Cache;
@@ -198,10 +211,12 @@ public sealed class InvoicePresenter
                 case Command.SaveAs:
                     var bill = view.ReadInvoice();
                     Documents.Check(bill);
+                    if(!AcceptStock(bill))break;
                     string? target = c == Command.Save ? filename : null;
                     target ??= view.Choose(Command.SaveAs, "Invoice-" + string.Concat(bill.Number.Where(char.IsLetterOrDigit)) + ".xml");
                     if (target != null)
                     {
+                        if(!target.EndsWith(".xml",StringComparison.OrdinalIgnoreCase))throw new IOException("XML only");
                         if(Workspace.Reserved(Path.GetFileName(target)))throw new IOException("Clients.xml — დაცული ფაილი");
                         if(string.Equals(target,filename,StringComparison.OrdinalIgnoreCase) && File.Exists(target)&&Workspace.Hash(File.ReadAllBytes(target))!=loadedHash)
                             throw new IOException("ფაილი შეიცვალა. შეინახეთ სხვა სახელით.");
@@ -225,6 +240,7 @@ public sealed class InvoicePresenter
                 case Command.Print:
                     var invoice = view.ReadInvoice();
                     Documents.Check(invoice);
+                    if(c==Command.Print&&!AcceptStock(invoice))break;
                     view.Print(invoice, c == Command.Preview);
                     break;
                 case Command.Source:
@@ -233,7 +249,9 @@ public sealed class InvoicePresenter
                     src ??= view.Choose(Command.Source, "");
                     if (src == null)
                         break;
-                    catalog = products.Load(src).ToDictionary(i => i.Code, StringComparer.OrdinalIgnoreCase);
+                    catalog = products.Load(src).ToList();
+                    store.Stock=new(catalog);
+                    view.StockChanged(store.Stock);
                     paths.Catalog = src;
                     Documents.Write(settings, paths);
                     break;
@@ -285,7 +303,7 @@ public sealed class InvoicePresenter
                     Run(Command.Source);
                 if (catalog.Count == 0)
                     return;
-                foreach (var p in view.Pick(catalog.Values.Select(p=>store.Priced(p,view.CurrentClient()))))
+                foreach (var p in view.Pick(catalog.Select(p=>store.Priced(p,view.CurrentClient()))))
                     items.Add(new() { Article = p.Code, Name = p.Name, Unit = p.Unit, UnitPrice = p.Price, Quantity = 1 });
             }
 

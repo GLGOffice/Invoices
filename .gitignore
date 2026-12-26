@@ -12,3 +12,8 @@ artifacts/
 Profile.xml
 Paths.xml
 Library.xml
+Android/.gradle/
+Android/build/
+Android/local.properties
+*.jks
+*.keystore

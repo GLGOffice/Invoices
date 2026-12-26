@@ -17,7 +17,7 @@ public class Workspace(string home)
         var prices=store.Prices.Records.ToLookup(x=>x.ClientId);
         return new(){Clients=store.Clients.Records.Where(x=>!x.Archived).Select(c=>new Customer{
             Party=new(){Name=c.Name,TaxId=c.TaxId,TradeName=c.TradeName,Phone=c.Phone,Address=c.Address,City=c.City},
-            Updated=c.UpdatedUtc,
+            Addresses=c.Addresses,Contacts=c.Contacts,Updated=c.UpdatedUtc,
             Prices=prices[c.Id].Select(p=>new Price{Key=p.ProductKey,Amount=p.Amount,Updated=p.UpdatedUtc}).ToList()
         }).ToList()};
     }
@@ -70,12 +70,13 @@ public class Workspace(string home)
         DirectoryData=DirectoryStore.Read(cache);
         Root=root;
     }
+    public StockIndex Stock {get;set;}=new([]);
     public void Remember(InvoiceType bill,DateTime? when=null)
     {
         Directory.CreateDirectory(Cache);
         Reload();
         var changes=new ClientBook();
-        changes.Remember(bill,when??DateTime.UtcNow);
+        changes.Remember(bill,when??DateTime.UtcNow,Stock);
         DirectoryData.Merge(ConvertBook(changes,DirectoryData));
         DirectoryData.Save(Cache);
     }
@@ -94,7 +95,7 @@ public class Workspace(string home)
     public Product Priced(Product p,PartyType party)
     {
         var client=Book.Clients.FirstOrDefault(c=>ClientBook.Key(c.Party)==ClientBook.Key(party));
-        var price=client?.Prices.FirstOrDefault(x=>x.Key==ClientBook.Sku(p.Code,p.Name,p.Unit));
+        var price=client?.Prices.FirstOrDefault(x=>x.Key==Stock.PriceKey(p.Code,p.Name,p.Unit));
         return price==null?p:p with{Price=price.Amount};
     }
     public static string Hash(byte[] bytes)=>Convert.ToHexString(SHA256.HashData(bytes));

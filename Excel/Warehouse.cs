@@ -67,6 +67,8 @@ public static class Warehouse
                 }
 
                 int sku = Index("არტიკული"), title = Index("დასახელება"), unit = Index("ერთეული", "ზომის ერთეული"), price = Index("სარეალიზაციო ფასი", "ერთეულის ფასი");
+                int stock = columns.FindIndex(x => x is "ნაშთი" or "ნაშთი საწყობში" or "რაოდენობა" or "ხელმისაწვდომი რაოდენობა" or "მიმდინარე ნაშთი" or "Stock" or "Available");
+                int available = stock < 0 ? -1 : Column(range[0]) + stock;
                 var list = tables[name] = [];
                 rows ??= Xml(sheet.FullName).Element(S + "sheetData")!;
                 foreach (var row in rows.Elements(S + "row"))
@@ -81,13 +83,15 @@ public static class Warehouse
                         continue;
                     if (!decimal.TryParse(Get(price).Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out decimal p))
                         throw new InvalidDataException($"{name} / {code} — ფასი მიუწვდომელია. შეინახეთ Excel-ში.");
-                    list.Add(new(code, Get(title), Get(unit), p));
+                    decimal? qty = cells.TryGetValue(available, out var cell) && (string?)cell.Attribute("t") != "e"
+                        && decimal.TryParse(Value(cell).Replace(',', '.'),NumberStyles.Float,CultureInfo.InvariantCulture,out var n) ? n : null;
+                    list.Add(new(code, Get(title), Get(unit), p, qty, $"{name} / {r}"));
                 }
             }
         }
 
         string[] sources = Order.Any(tables.ContainsKey) ? Order : ["Products"];
-        var products = sources.Where(tables.ContainsKey).SelectMany(n => tables[n]).DistinctBy(p => p.Code, StringComparer.OrdinalIgnoreCase).ToList();
+        var products = sources.Where(tables.ContainsKey).SelectMany(n => tables[n]).ToList();
         if (products.Count == 0)
             throw new InvalidDataException("პროდუქცია ვერ მოიძებნა.");
         return products;

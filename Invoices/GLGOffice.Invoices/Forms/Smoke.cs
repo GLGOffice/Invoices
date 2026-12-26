@@ -18,7 +18,7 @@ partial class MainForm
             PerformLayout();
             Application.DoEvents();
             var value=ReadInvoice();
-            if(!grid.ReadOnly || !fields["CName"].ReadOnly || date.Enabled || serial.Enabled ||
+            if(!grid.ReadOnly || !fields["CName"].ReadOnly || rs.Enabled || date.Enabled || serial.Enabled ||
                 value.Number!="00007" || value.Client.Name!="სატესტო კლიენტი" ||
                 value.Items.Single().UnitPrice!=3.25m)
                 throw new InvalidOperationException("Theme switch changed document or edit protection.");
@@ -31,6 +31,14 @@ partial class MainForm
         Lock(false);
         if(grid.ReadOnly||fields["CName"].ReadOnly||!grid.Columns[5].ReadOnly)
             throw new InvalidOperationException("Unlock failed.");
+        Rows([],[]);
+        var client=new Services.Customer{Party=new(){Name="Saved"},Addresses=[new(){City="A",Address="B"}],
+            Contacts=[new(){Phone="001"}]};
+        ApplyClient(client,1,1);
+        fields["CName"].Text="Manual";
+        var party=ReadInvoice().Client;
+        if(party.Name!="Manual"||party.Phone!="001"||party.Address!="B"||client.Party.Name!="Saved")
+            throw new InvalidOperationException("Client preset or manual edit failed.");
         Close();
     }
 }

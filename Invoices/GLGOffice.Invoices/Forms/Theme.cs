@@ -25,12 +25,15 @@ partial class MainForm
         serial.Click+=(_,_)=>Requested(Command.Serial);
         hints.SetToolTip(serial,"ნომრის მინიჭება წლის PDF ფაილების მიხედვით");
         sheet.Controls.Add(serial);
+        rs.Click+=FetchName;
+        hints.SetToolTip(rs,"RS.ge • სახელის მოძიება ს/კ-ით / გაუქმება");
+        sheet.Controls.Add(rs);
         var layout=theme.Fields(new InvoiceType(),600).ToDictionary(x=>x.Key);
         foreach(var slot in layout.Values)
         {
             Control control;
             float size=(float)Math.Clamp(slot.Size*0.70,8.5,22);
-            if(slot.Key=="Logo")control=new PictureBox{Image=logo,SizeMode=PictureBoxSizeMode.Zoom};
+            if(slot.Key=="Logo")control=new PictureBox{Image=logo,SizeMode=PictureBoxSizeMode.StretchImage};
             else if(slot.Key=="Rule")control=new Panel();
             else if(slot.Key=="Date")control=date;
             else if(slot.Editable)
@@ -79,6 +82,7 @@ partial class MainForm
             {
                 var control=overlays[slot.Key];
                 int width=X(slot.X+slot.W)-X(slot.X);
+                if(slot.Key=="CTaxId")width-=Px(58);
                 if(slot.Key=="Number")width-=Px(28);
                 control.SetBounds(X(slot.X),Y(slot.Y),width,Y(slot.Y+slot.H)-Y(slot.Y));
                 if(!slot.Editable)control.BackColor=slot.Fill switch
@@ -86,6 +90,7 @@ partial class MainForm
                     "black" or "navy"=>ink,"gray"=>Color.Gray,"blue"=>Color.FromArgb(209,229,243),"light"=>Color.Gainsboro,_=>Color.White
                 };
                 if(control is Label label)label.BorderStyle=slot.Border?BorderStyle.FixedSingle:BorderStyle.None;
+                if(slot.Key=="CTaxId")rs.SetBounds(control.Right,control.Top,Px(58),control.Height);
                 if(slot.Key=="Number")serial.SetBounds(control.Right,control.Top,Px(28),control.Height);
             }
             sheet.Height=overlays.Values.Max(c=>c.Bottom)+Px(18);

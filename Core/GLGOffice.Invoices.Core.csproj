@@ -4,6 +4,7 @@
     
   </PropertyGroup>
   <ItemGroup>
+<ProjectReference Include="../vendor/GLGOffice.Clients/GLGOffice.Clients.csproj"/>
 <Compile Include="../Shared/GLGOffice.Shared.Attributes/*.cs" Link="Validation/%(Filename)%(Extension)"/>
 <EmbeddedResource Include="Schemas/*.xsd;Assets/*.xml;Assets/*.png;Assets/*.ttf"/>
   </ItemGroup>

@@ -12,12 +12,12 @@ public class ClientBook
         "name:"+party.Name.Trim().ToUpperInvariant():"id:"+party.TaxId.Trim().ToUpperInvariant();
     public static string Sku(string? article,string name,string? unit)=>string.IsNullOrWhiteSpace(article)?
         "name:"+name.Trim().ToUpperInvariant()+"|"+unit?.Trim().ToUpperInvariant():"sku:"+article.Trim().ToUpperInvariant();
-    public void Remember(InvoiceType invoice,DateTime utc)
+    public void Remember(InvoiceType invoice,DateTime utc,StockIndex? stock=null)
     {
         var client=new Customer{Party=invoice.Client,Updated=utc};
         foreach(var row in invoice.Items)
         {
-            var key=Sku(row.Article,row.Name,row.Unit);
+            var key=stock?.PriceKey(row.Article,row.Name,row.Unit)??Sku(row.Article,row.Name,row.Unit);
             client.Prices.RemoveAll(x=>x.Key==key);
             client.Prices.Add(new(){Key=key,Amount=row.UnitPrice,Updated=utc});
         }
@@ -37,6 +37,8 @@ public class ClientBook
 }
 public class Customer
 {
+    [XmlIgnore] public List<GLGOffice.Clients.AddressPreset> Addresses {get;set;}=[];
+    [XmlIgnore] public List<GLGOffice.Clients.ContactPreset> Contacts {get;set;}=[];
     [XmlAttribute]public DateTime Updated {get;set;}
     public PartyType Party {get;set;}=new();
     [XmlElement("Price")]public List<Price> Prices {get;set;}=[];

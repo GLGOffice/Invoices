@@ -23,3 +23,17 @@ The app uses MVP and compile-time dependency injection. The WinForms host owns t
 Themes/InvoiceTheme.cs declares named paper slots in an 812-unit coordinate space. Both the editor and output engine consume the same keys and coordinates. Forms/Theme.cs positions the native controls and accounts for editor-only toolbar and scrolling space. Themes/InvoicePage.cs paginates immutable print snapshots. Add new layouts to InvoiceTheme.All and run the layout checks. Changing appearance requires no invoice schema changes.
 
 Use Conventional Commits. Set Version in Directory.Build.props with a matching changelog section. The first successful main build for an alpha, beta or rc version publishes a prerelease. Push a matching vX.Y.Z tag for a stable release. Existing release assets are left untouched.
+
+### Client details
+
+Use Clients beta.2 or later to manage address and contact presets in the same directory. Choose a client and select the delivery address and contact. City, address and phone are copied into the invoice. The V1 invoice has no contact person or email field. Manual edits remain available after selection. Existing directory records are matched by tax ID or, if absent, name. Changing that identity can create a new client when saving. Click RS.ge beside the client ID to send that ID to the Revenue Service, then confirm the proposed name. Click × to cancel.
+
+### Legacy inventory 0.1
+
+Open an existing workbook via the Excel add-on. It is never created, saved or decremented. Refresh after the workbook changes. F2 shows the source table and row and keeps duplicate SKUs. Entering a shared code opens a variant chooser. For these codes prices are keyed by code, name and unit. Avoid renaming a variant on an invoice if you need it matched on reload. Identical variants without a unique match are flagged as ambiguous.
+
+Stock checks use a cached quantity column (ნაშთი, ნაშთი საწყობში, რაოდენობა, ხელმისაწვდომი რაოდენობა, მიმდინარე ნაშთი, Stock or Available). A dash means unavailable. Quantities across rows of the same product are added together. Hover over the row warning for details. Confirm shortages before saving, exporting PDF or printing. Missing or uncached stock is not treated as zero.
+
+### Android preview
+
+Open Android in Android Studio or run gradle -p Android assembleDebug with JDK 17, Gradle 8.11.1 and Android SDK 35. Android 8 or newer is required. Enter the seller, client, products and bank details, then choose XML to create a desktop-compatible invoice through the system file picker. Export before leaving. This first preview has no library, import, Drive sync, RS lookup, inventory connection or PDF rendering. CI uses debug signing with a temporary key and a separate preview application ID. You may need to uninstall the preview before installing another build.

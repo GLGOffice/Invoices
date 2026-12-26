@@ -53,7 +53,9 @@ partial class MainForm
         var config=Path.Combine(Directory.GetParent(Directory.GetParent(library)!.FullName)!.FullName,"Paths.xml");
         if(File.Exists(config)&&Documents.Load<Paths>(config).PdfRoot is string root && Directory.Exists(root))
             dlg.InitialDirectory=Directory.CreateDirectory(Path.Combine(root,invoice.Date.ToString("yyyy"))).FullName;
-        if(dlg.ShowDialog(this)==DialogResult.OK)InvoicePage.Export(invoice,dlg.FileName,theme);
+        if(dlg.ShowDialog(this)!=DialogResult.OK)return;
+        if(!dlg.FileName.EndsWith(".pdf",StringComparison.OrdinalIgnoreCase))throw new IOException("PDF only");
+        InvoicePage.Export(invoice,dlg.FileName,theme);
     }
     void DrawPage(PrintPageEventArgs e,InvoiceType bill,int page)
     {

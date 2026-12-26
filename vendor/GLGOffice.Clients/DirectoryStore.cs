@@ -30,6 +30,19 @@ public static class Contract
 public class ClientList { [XmlElement("Client")] public List<Client> Records {get;set;}=[]; }
 [XmlRoot("Prices",Namespace=Contract.Prices)]
 public class PriceList { [XmlElement("Price")] public List<LastPrice> Records {get;set;}=[]; }
+public record AddressPreset
+{
+    public string Label {get;set;}="";
+    public string City {get;set;}="";
+    public string Address {get;set;}="";
+}
+public record ContactPreset
+{
+    public string Label {get;set;}="";
+    public string Person {get;set;}="";
+    public string Phone {get;set;}="";
+    public string? Email {get;set;}
+}
 public class Client
 {
     [XmlAttribute("id")] public Guid Id {get;set;}
@@ -41,6 +54,10 @@ public class Client
     public string? City {get;set;}
     public string? Address {get;set;}
     public string? Phone {get;set;}
+    [System.ComponentModel.Browsable(false), XmlElement("AddressPreset")]
+    public List<AddressPreset> Addresses {get;set;}=[];
+    [System.ComponentModel.Browsable(false), XmlElement("ContactPreset")]
+    public List<ContactPreset> Contacts {get;set;}=[];
 }
 public class LastPrice
 {
@@ -73,7 +90,18 @@ public sealed class DirectoryStore
             throw new InvalidDataException("Expected nonempty client ID and UTC timestamp.");
         if(value is PriceList p && p.Records.Any(x=>x.ClientId==Guid.Empty||x.UpdatedUtc.Kind!=DateTimeKind.Utc||Canonical(x.ProductKey)!=x.ProductKey))
             throw new InvalidDataException("Invalid price key or timestamp.");
+        if(value is ClientList list)
+            foreach(var item in list.Records)
+            {
+                CheckLabels(item.Addresses.Select(a=>a.Label));
+                CheckLabels(item.Contacts.Select(a=>a.Label));
+            }
         return value;
+        static void CheckLabels(IEnumerable<string> labels)
+        {
+            if(labels.GroupBy(l=>l.Trim(),StringComparer.OrdinalIgnoreCase).Any(g=>g.Count()>1))
+                throw new InvalidDataException("Duplicate preset label.");
+        }
     }
     static string Canonical(string key)=>key.StartsWith("sku:")?"sku:"+key[4..].Trim().ToUpperInvariant():
         key.StartsWith("name:")?"name:"+key[5..].Trim().ToUpperInvariant():"";

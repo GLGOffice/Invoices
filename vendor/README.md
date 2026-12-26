@@ -1,1 +1,1 @@
-Source snapshot from GLGOffice/Clients at b8ac1af4c0cdf9662073ef78374d9c5d6abf718a, src/GLGOffice.Clients. Refresh the entire directory together.
+Source snapshot from GLGOffice/Clients at 5628f07a904e8faf8b0f36995d261b64401c5a9b, src/GLGOffice.Clients. Refresh the entire directory together.

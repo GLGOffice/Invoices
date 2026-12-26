@@ -56,6 +56,10 @@ try
         Test(slots.Select(x=>x.Key).Distinct().Count()==slots.Count && slots.Count(x=>x.Editable)==18,theme.Id+" overlay bindings");
         Test(slots.All(x=>x.X>=0&&x.Y>=0&&x.X+x.W<=812&&x.Y+x.H<=1132),theme.Id+" page bounds");
         Test(!slots.Any(a=>slots.Any(b=>a.Key!=b.Key&&a.Key!="Rule"&&b.Key!="Rule"&&a.X<b.X+b.W&&b.X<a.X+a.W&&a.Y<b.Y+b.H&&b.Y<a.Y+a.H)),theme.Id+" disjoint fields");
+        var rule=slots.Single(x=>x.Key=="Rule");
+        var logo=slots.Single(x=>x.Key=="Logo");
+        Test(rule.X+rule.W>=logo.X && rule.X+rule.W<=logo.X+3 &&
+            Math.Abs(rule.Y-(logo.Y+1210d/2420*logo.H))<0.5,theme.Id+" logo connection");
         var many=new InvoiceType{Items=Enumerable.Repeat(bill.Items[0],theme.RowsPerPage+1).ToList()};
         Test(InvoicePage.Count(many,theme)==2 && InvoicePage.Layout(many,1,theme).All(m=>m.Y+m.H<=1132),theme.Id+" pagination");
     }
@@ -183,7 +187,19 @@ try
     view.Send(Command.Open);
     Test(view.LastError != null && view.Bill.Number == "01001", "Invalid import retains current invoice");
     var products = Warehouse.Read(Path.Combine(AppContext.BaseDirectory, "fixture.xlsx"));
-    Test(products.Count == 7 && products[0].Code == "001" && products[0].Price == 2.75m, "Seven warehouse tables and duplicate priority");
+    Test(products.Count == 14 && products.Count(p=>p.Code=="001")==8 && products[0].Code == "001" && products[0].Price == 2.75m, "Seven warehouse tables retain all variants");
+    var workbook=Path.Combine(AppContext.BaseDirectory,"fixture.xlsx");
+    var originalBytes=File.ReadAllBytes(workbook);
+    using(var readOnly=File.Open(workbook,FileMode.Open,FileAccess.Read,FileShare.Read))
+        Test(Warehouse.Read(workbook).All(x=>x.Available==null)&&originalBytes.SequenceEqual(File.ReadAllBytes(workbook)),
+            "Legacy workbook is read-only and missing quantities stay unknown");
+    var stock=new StockIndex([new("001","A","kg",2,3),new("001","B","kg",4,10),new("002","C","kg",0)]);
+    var warnings=stock.Warnings([new(){Article="001",Name="A",Unit="kg",Quantity=2},
+        new(){Article="001",Name="B",Unit="kg",Quantity=10},
+        new(){Article="001",Name="A",Unit="kg",Quantity=2},new(){Article="002",Name="C",Quantity=5}]);
+    Test(warnings.Count==2&&warnings.ContainsKey(0)&&warnings.ContainsKey(2),"Aggregate demand by variant, skip unknown stock");
+    Test(stock.PriceKey("001","A","kg")!=stock.PriceKey("001","B","kg"),"Separate variant prices");
+    Test(stock.Warnings([new(){Article="001",Name="?",Quantity=1}]).Count==1,"Unresolved variant warning");
     foreach (var(c, expected)in new[]
     {
         (Command.Top, "BCEAD"),

@@ -90,7 +90,7 @@ partial class MainForm
                     r.Cells[2].Value = p.Unit;
                     r.Cells[4].Value = p.Price;
                 }
-                else if (r.Tag is string old && old != code && lookup(old) != null)
+                else if (stock.Shared(code) || r.Tag is string old && old != code && stock.Matches(old).Length>0)
                     foreach (int i in new[]
                     {
                         1,
@@ -220,6 +220,9 @@ partial class MainForm
         return n;
     }
 
+    StockIndex stock=new([]);
+    public void StockChanged(StockIndex index){stock=index;Calculate();}
+
     void Calculate()
     {
         decimal amount = 0;
@@ -241,6 +244,12 @@ partial class MainForm
             }
         }
 
+        if(valid)
+        {
+            var warnings=stock.Warnings(grid.Rows.Cast<DataGridViewRow>().Select(r=>new ItemType{
+                Article=Value(r,0),Name=Value(r,1),Unit=Value(r,2),Quantity=Numeric(r,3)}));
+            foreach(var (index,message) in warnings)grid.Rows[index].ErrorText=message;
+        }
         amountStatus.Text = valid ? Money(amount) : "—";
         sum.Text = SumTitle + "                  " + amountStatus.Text;
     }
@@ -309,7 +318,9 @@ partial class MainForm
         return b;
     }
 
-    public Product[] Pick(IEnumerable<Product> catalog)
+    public Product? ChooseVariant(IEnumerable<Product> matches)=>ChooseProducts(matches,false).SingleOrDefault();
+    public Product[] Pick(IEnumerable<Product> catalog) => ChooseProducts(catalog,true);
+    Product[] ChooseProducts(IEnumerable<Product> catalog,bool multiple)
     {
         using var dlg = new Form
         {
@@ -328,7 +339,7 @@ partial class MainForm
             Dock = DockStyle.Fill,
             ReadOnly = true,
             AllowUserToAddRows = false,
-            MultiSelect = true,
+            MultiSelect = multiple,
             AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill,
             RowHeadersVisible = false,
             SelectionMode = DataGridViewSelectionMode.FullRowSelect
@@ -346,13 +357,17 @@ partial class MainForm
             list.DataSource = catalog.Where(p => p.Code.Contains(query.Text, StringComparison.OrdinalIgnoreCase) || p.Name.Contains(query.Text, StringComparison.OrdinalIgnoreCase)).ToList();
             for (int i = 0; i < 4; i++)
                 list.Columns[i].HeaderText = Headers[i == 3 ? 4 : i];
-            list.Columns[1].FillWeight = 340;
+            list.Columns[4].HeaderText="ნაშთი";
+            list.Columns[4].DefaultCellStyle.NullValue="—";
+            list.Columns[5].HeaderText="წყარო";
+            list.Columns[5].FillWeight=180;
+            list.Columns[1].FillWeight = 270;
         }
 
         list.SelectionChanged += (_, _) =>
         {
             ok.Enabled = list.SelectedRows.Count > 0;
-            ok.Text = $"დამატება ({list.SelectedRows.Count})   •   Ctrl / Shift";
+            ok.Text = !multiple?"არჩევა":$"დამატება ({list.SelectedRows.Count})   •   Ctrl / Shift";
         };
         query.TextChanged += (_, _) => Filter();
         list.CellDoubleClick += (_, e) =>
