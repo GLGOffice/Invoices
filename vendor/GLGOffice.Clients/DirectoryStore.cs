@@ -43,15 +43,15 @@ public partial class Client
     [XmlAttribute("id")] public Guid Id {get;set;}
     [XmlAttribute("updatedUtc")] public DateTime UpdatedUtc {get;set;}
     [XmlAttribute("archived")] public bool Archived {get;set;}
-    public string Name {get;set;}="";
-    public string? TradeName {get;set;}
-    public string? TaxId {get;set;}
-    public string? City {get;set;}
-    public string? Address {get;set;}
-    public string? Phone {get;set;}
-    [System.ComponentModel.Browsable(false), XmlElement("AddressPreset")]
+    [XmlElement(Order=0)] public string Name {get;set;}="";
+    [XmlElement(Order=1)] public string? TradeName {get;set;}
+    [XmlElement(Order=2)] public string? TaxId {get;set;}
+    [XmlElement(Order=3)] public string? City {get;set;}
+    [XmlElement(Order=4)] public string? Address {get;set;}
+    [XmlElement(Order=5)] public string? Phone {get;set;}
+    [System.ComponentModel.Browsable(false), XmlElement("AddressPreset",Order=6)]
     public List<AddressPreset> Addresses {get;set;}=[];
-    [System.ComponentModel.Browsable(false), XmlElement("ContactPreset")]
+    [System.ComponentModel.Browsable(false), XmlElement("ContactPreset",Order=7)]
     public List<ContactPreset> Contacts {get;set;}=[];
 }
 public sealed class DirectoryStore

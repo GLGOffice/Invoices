@@ -53,16 +53,16 @@ public partial class Client
 {
     [XmlAttribute("createdUtc")] public DateTime CreatedUtc {get;set;}
     public bool ShouldSerializeCreatedUtc()=>CreatedUtc!=default;
-    public Guid? ParentId {get;set;}
+    [XmlElement(Order=8)] public Guid? ParentId {get;set;}
     public bool ShouldSerializeParentId()=>ParentId.HasValue;
-    public bool? IsTaxPayer {get;set;}
+    [XmlElement(Order=9)] public bool? IsTaxPayer {get;set;}
     public bool ShouldSerializeIsTaxPayer()=>IsTaxPayer.HasValue;
-    [XmlElement("CategoryId")] public List<Guid> CategoryIds {get;set;}=[];
-    [XmlElement("Metadata")] public List<Fact> Metadata {get;set;}=[];
-    [XmlElement("Telephone")] public List<Contact> Phones {get;set;}=[];
-    [XmlElement("Email")] public List<Contact> Emails {get;set;}=[];
-    [XmlElement("Location")] public List<Location> Locations {get;set;}=[];
-    [XmlElement("Link")] public List<Relationship> Links {get;set;}=[];
+    [XmlElement("CategoryId",Order=10)] public List<Guid> CategoryIds {get;set;}=[];
+    [XmlElement("Metadata",Order=11)] public List<Fact> Metadata {get;set;}=[];
+    [XmlElement("Telephone",Order=12)] public List<Contact> Phones {get;set;}=[];
+    [XmlElement("Email",Order=13)] public List<Contact> Emails {get;set;}=[];
+    [XmlElement("Location",Order=14)] public List<Location> Locations {get;set;}=[];
+    [XmlElement("Link",Order=15)] public List<Relationship> Links {get;set;}=[];
     public override string ToString()=>Name+(TaxId==null?"":"  ·  "+TaxId);
 
     public static bool ValidEmail(string value)=>MailAddress.TryCreate(value,out var m)
