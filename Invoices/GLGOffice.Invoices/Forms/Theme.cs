@@ -26,11 +26,12 @@ partial class MainForm
         date.ValueChanged+=(_,_)=>Touch();
         serial=new Button{Image=Icons.Get(Command.Serial),AccessibleName="ნომრის მინიჭება"};
         serial.Click+=(_,_)=>Requested(Command.Serial);
-        hints.SetToolTip(serial,"ნომრის მინიჭება წლის PDF ფაილების მიხედვით");
+        serial.AccessibleDescription="ნომრის მინიჭება წლის PDF ფაილების მიხედვით";
+        hints.SetToolTip(serial,serial.AccessibleDescription);
         sheet.Controls.Add(serial);
         UpdateLookupButton();
         rs.FontChanged+=(_,_)=>PlaceFields();
-        rs.Click+=async(_,_)=>await FetchName(new GLGOffice.Clients.TaxpayerLookup().NameAsync);
+        rs.Click+=async(_,_)=>await FetchName();
         sheet.Controls.Add(rs);
         var layout=theme.Fields(new InvoiceType(),600).ToDictionary(x=>x.Key);
         foreach(var slot in layout.Values)
@@ -114,6 +115,8 @@ partial class MainForm
             grid.ColumnHeadersDefaultCellStyle.BackColor=grid.ColumnHeadersDefaultCellStyle.SelectionBackColor=sum.BackColor=ink;
             if(Classic.Contrast)grid.ColumnHeadersDefaultCellStyle.ForeColor=grid.ColumnHeadersDefaultCellStyle.SelectionForeColor=sum.ForeColor=SystemColors.Control;
             int bankY=theme.TableY+Math.Max(1,(int)Math.Ceiling((sum.Bottom-actions.Bottom)*96d/DeviceDpi*812/880))+theme.FooterGap-22;
+            // Use a little of the existing white space above the bank block for the taller lookup.
+            if(theme.SideBySide)bankY-=Math.Min(12,(int)Math.Round(extra*96d/DeviceDpi*812/880));
             foreach(var slot in theme.Fields(new InvoiceType(),bankY))
             {
                 var control=overlays[slot.Key];

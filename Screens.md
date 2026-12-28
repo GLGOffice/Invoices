@@ -84,6 +84,18 @@ When the button and ID cannot fit side by side, the button moves to a separate r
 
 [![Compact at minimum size](https://github.com/GLGOffice/Invoices/releases/download/v1.0.0-beta.7/Invoices-NarrowCompact.png)](https://github.com/GLGOffice/Invoices/releases/download/v1.0.0-beta.7/Invoices-NarrowCompact.png)
 
+## Enlarged lookup text
+
+At minimum window size, the lookup uses 13-point text. The editor allocates a separate line for the button.
+
+[![Enlarged lookup text](https://github.com/GLGOffice/Invoices/releases/download/v1.0.0-beta.7/Invoices-LargeLookup.png)](https://github.com/GLGOffice/Invoices/releases/download/v1.0.0-beta.7/Invoices-LargeLookup.png)
+
+## Row actions at minimum size
+
+The item toolbar separates the deletion command on the right from the ordering controls and the product picker.
+
+[![Row actions at minimum size](https://github.com/GLGOffice/Invoices/releases/download/v1.0.0-beta.7/Invoices-NarrowItems.png)](https://github.com/GLGOffice/Invoices/releases/download/v1.0.0-beta.7/Invoices-NarrowItems.png)
+
 ## Stock warning
 
 The row flag and highlighted quantity identify a shortage. The status link shows the details.

@@ -127,7 +127,7 @@ partial class MainForm
         MenuGroup("ინვოისი",(Command.Register,"F8"),(Command.CustomerHistory,"Ctrl+H"),(Command.EditInvoice,""),
             (Command.Clients,"F3"),(Command.Prices,"F4"),(Command.Profile,""));
         var invoiceMenu=(ToolStripMenuItem)menu.Items[1];
-        var lookupItem=new ToolStripMenuItem(LookupLabel,lookupIcon,(_,_)=>rs.PerformClick()){ShortcutKeyDisplayString="Alt+R"};
+        var lookupItem=new ToolStripMenuItem(LookupLabel,lookupIcon,(_,_)=>ActivateLookup()){ShortcutKeyDisplayString="Alt+R"};
         invoiceMenu.DropDownItems.Insert(4,lookupItem);
         invoiceMenu.DropDownOpening+=(_,_)=>{
             lookupItem.Enabled=rs.Enabled;

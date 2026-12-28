@@ -52,7 +52,7 @@ GLGOffice.Invoices.Pricing owns [Prices.v1.xsd](Storage.Xml/Prices.v1.xsd) and P
 
 ### Windows previews
 
-[All 18 screens](Screens.md) · [Design research](Design.md) · [2019 PDF](https://github.com/GLGOffice/Invoices/releases/download/v1.0.0-beta.7/Invoices-2019.pdf) · [Compact PDF](https://github.com/GLGOffice/Invoices/releases/download/v1.0.0-beta.7/Invoices-Compact.pdf)
+[All 20 screens](Screens.md) · [Design research](Design.md) · [2019 PDF](https://github.com/GLGOffice/Invoices/releases/download/v1.0.0-beta.7/Invoices-2019.pdf) · [Compact PDF](https://github.com/GLGOffice/Invoices/releases/download/v1.0.0-beta.7/Invoices-Compact.pdf)
 
 These captures and PDFs use sample records. The Windows build tests the editor, register and pickers before publishing.
 

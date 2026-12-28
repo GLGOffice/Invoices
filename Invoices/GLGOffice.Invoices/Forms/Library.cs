@@ -21,7 +21,15 @@ partial class MainForm
             "კლიენტის ს/კ-ის გაგზავნა RS.ge-ზე. სახელი შეიცვლება მხოლოდ თქვენი თანხმობით (Alt+R).";
         hints.SetToolTip(rs,rs.AccessibleDescription);
     }
-    async Task FetchName(Func<string,CancellationToken,Task<string>> lookupName)
+    void ActivateLookup()
+    {
+        if(!rs.Enabled)return;
+        workspace.ScrollControlIntoView(rs);
+        rs.Focus();
+        rs.PerformClick();
+    }
+    Func<string,CancellationToken,Task<string>> lookupName=new GLGOffice.Clients.TaxpayerLookup().NameAsync;
+    async Task FetchName()
     {
         if(!rs.Enabled)return;
         if(lookupRequest!=null){lookupRequest.Cancel();return;}

@@ -67,7 +67,7 @@ public partial class MainForm : Form, IInvoiceView
             {
                 DisplayStyle = compact ? ToolStripItemDisplayStyle.Image : ToolStripItemDisplayStyle.ImageAndText,
                 ToolTipText = title,
-                Padding = new Padding(4, 3, 4, 3),
+                Padding = new Padding(3, 3, 3, 3),
                 AccessibleName = title
             };
             buttons[c] = button;
@@ -277,9 +277,7 @@ public partial class MainForm : Form, IInvoiceView
     {
         if(keys==(Keys.Alt|Keys.R)&&rs.Enabled)
         {
-            workspace.ScrollControlIntoView(rs);
-            rs.Focus();
-            rs.PerformClick();
+            ActivateLookup();
             return true;
         }
         Command? c = keys switch

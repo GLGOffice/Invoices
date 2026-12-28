@@ -132,21 +132,34 @@ partial class MainForm
             if(workspace.HorizontalScroll.Visible||sheet.Right>workspace.ClientSize.Width||!workspace.ClientRectangle.Contains(hit))
                 throw new InvalidOperationException($"Unreachable controls: {theme.Id} viewport {workspace.ClientRectangle} sheet {sheet.Bounds} button {hit}");
             CaptureWindow(this,"Narrow"+theme.Id);
+            if(index==0)
+            {
+                workspace.ScrollControlIntoView(grid);
+                CaptureWindow(this,"NarrowItems");
+            }
             rs.Font=large;PlaceFields();Application.DoEvents();
             CheckSheet();
+            if(index==1)
+            {
+                workspace.ScrollControlIntoView(rs);
+                CaptureWindow(this,"LargeLookup");
+            }
             rs.Font=regular;PlaceFields();
         }
         Size=normal;appearance.SelectedIndex=0;workspace.AutoScrollPosition=Point.Empty;Application.DoEvents();
         var position=rs.Bounds;
         string oldName=fields["CName"].Text;
-        var pending=FetchName(async(_,token)=>{await Task.Delay(Timeout.Infinite,token);return "unused";});
+        var service=lookupName;
+        lookupName=async(_,token)=>{await Task.Delay(Timeout.Infinite,token);return "unused";};
+        var message=new Message();
+        ProcessCmdKey(ref message,Keys.Alt|Keys.R);
         if(rs.Text!=CancelLookupLabel||position!=rs.Bounds)throw new InvalidOperationException("Lookup moved on start");
         CheckSheet();
         CaptureWindow(this,"LookupCancel");
-        var message=new Message();
         ProcessCmdKey(ref message,Keys.Alt|Keys.R);
-        for(int i=0;i<100&&!pending.IsCompleted;i++){Application.DoEvents();Thread.Sleep(5);}
-        if(!pending.IsCompletedSuccessfully||fields["CName"].Text!=oldName||rs.Text!=LookupLabel||position!=rs.Bounds)
+        for(int i=0;i<100&&lookupRequest!=null;i++){Application.DoEvents();Thread.Sleep(5);}
+        lookupName=service;
+        if(lookupRequest!=null||fields["CName"].Text!=oldName||rs.Text!=LookupLabel||position!=rs.Bounds)
             throw new InvalidOperationException("Lookup cancel failed");
         if(!SelectNextControl(rs,true,true,true,false)||!fields["CCity"].Focused)
             throw new InvalidOperationException("Tab from RS.ge did not reach the city");
@@ -165,8 +178,27 @@ partial class MainForm
                 new(){Article="002154",Name="ქანჩის გასაღები 14 მმ",Unit="ცალი",Quantity=i%5+1,UnitPrice=12.50m},
                 new(){Article="304012",Name="საზომი ლენტი 5 მ",Unit="ცალი",Quantity=3,UnitPrice=7.80m}]};
     }
+    static void CheckButtons(Control parent)
+    {
+        foreach(Control c in parent.Controls)
+        {
+            if(!c.Visible)continue;
+            if(c is Button button)
+            {
+                int label=TextRenderer.MeasureText(button.Text,button.Font,Size.Empty,
+                    TextFormatFlags.SingleLine|TextFormatFlags.NoPadding).Width;
+                if(!parent.ClientRectangle.Contains(button.Bounds)||button.Width<label+(button.Image?.Width??0)+6||
+                   button.Height<button.Font.Height+4||string.IsNullOrWhiteSpace(button.AccessibleName))
+                    throw new InvalidOperationException($"Button clipped or unnamed: {button.Text} {button.Bounds} in {parent.ClientRectangle}");
+                foreach(Control other in parent.Controls)
+                    if(other!=button&&other.Visible&&button.Bounds.IntersectsWith(other.Bounds))
+                        throw new InvalidOperationException($"Button collision: {button.Text} with {other.GetType().Name}");
+            }
+            if(c.HasChildren&&c is not (DataGridView or ToolStrip))CheckButtons(c);
+        }
+    }
     static void CaptureWindow(Form form,string key){
-        Application.DoEvents();form.Refresh();
+        Application.DoEvents();form.Refresh();CheckButtons(form);
         using var image=new Bitmap(form.Width,form.Height);
         form.DrawToBitmap(image,new Rectangle(Point.Empty,form.Size));
         image.Save("Invoices-"+key+".png",System.Drawing.Imaging.ImageFormat.Png);
@@ -185,6 +217,7 @@ partial class MainForm
             picker.Toggle(0);picker.Query.Text="002154";picker.Toggle(0);picker.Query.Clear();
             if(!picker.Choice.SequenceEqual(new[]{catalog[0],catalog[2]}))throw new InvalidOperationException("Product search lost the checked rows");
             CaptureWindow(picker,"Products");
+            picker.Size=picker.MinimumSize;Application.DoEvents();CheckButtons(picker);
             picker.OnlyMarked=true;
             if(picker.Table.RowCount!=2)throw new InvalidOperationException("Checked set filter");
             CaptureWindow(picker,"Marked");
@@ -196,7 +229,8 @@ partial class MainForm
             picker.Show(this);Application.DoEvents();
             picker.Table.CurrentCell=picker.Table.Rows[1].Cells[0];
             if(picker.Choice.Single()!=catalog[1])throw new InvalidOperationException("Shared SKU lost identity");
-            CaptureWindow(picker,"Variants");picker.Close();
+            CaptureWindow(picker,"Variants");
+            picker.Size=picker.MinimumSize;Application.DoEvents();CheckButtons(picker);picker.Close();
         }
         var clients=Enumerable.Range(0,4).Select(i=>new Customer{Party=Sample(i).Client,Prices=[new Price{Key="212020",Amount=3.25m}]}).ToList();
         clients[0].Addresses.Add(new(){Label="საწყობი",Address="მაგალითის ქ. 15",City="ბათუმი"});
@@ -205,6 +239,7 @@ partial class MainForm
             picker.Show(this);Application.DoEvents();
             picker.Addresses.SelectedIndex=picker.Contacts.SelectedIndex=1;
             CaptureWindow(picker,"Clients");
+            picker.Size=picker.MinimumSize;Application.DoEvents();CheckButtons(picker);
             picker.Query.Text="absent";
             if(picker.Selected!=null||picker.Contacts.Items.Count>0)throw new InvalidOperationException("Empty client search");
             picker.Close();
