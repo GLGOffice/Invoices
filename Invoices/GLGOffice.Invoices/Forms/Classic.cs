@@ -106,6 +106,9 @@ partial class MainForm
         Font=Classic.Body;
         workspace.BackColor=Classic.Contrast?SystemColors.AppWorkspace:Color.FromArgb(166,189,217);
         foreach(ToolStrip t in new ToolStrip[]{actions,bar,strip}){t.Renderer=Classic.Renderer;t.Font=Classic.Body;t.ForeColor=Classic.Ink;}
+        bar.AccessibleName="ინვოისის ბრძანებები";
+        actions.AccessibleName="პროდუქციის სტრიქონების ბრძანებები";
+        strip.AccessibleName="ინვოისის მდგომარეობა";
         var menu=new MenuStrip{Font=Classic.Body,Renderer=Classic.Renderer};
         MainMenuStrip=menu;
         void MenuGroup(string title,params (Command c,string keys)[] entries){
@@ -123,6 +126,14 @@ partial class MainForm
             (Command.SaveAs,"Ctrl+Shift+S"),(Command.Pdf,"Ctrl+E"),(Command.Preview,"Ctrl+F2"),(Command.Print,"Ctrl+P"));
         MenuGroup("ინვოისი",(Command.Register,"F8"),(Command.CustomerHistory,"Ctrl+H"),(Command.EditInvoice,""),
             (Command.Clients,"F3"),(Command.Prices,"F4"),(Command.Profile,""));
+        var invoiceMenu=(ToolStripMenuItem)menu.Items[1];
+        var lookupItem=new ToolStripMenuItem(LookupLabel,lookupIcon,(_,_)=>rs.PerformClick()){ShortcutKeyDisplayString="Alt+R"};
+        invoiceMenu.DropDownItems.Insert(4,lookupItem);
+        invoiceMenu.DropDownOpening+=(_,_)=>{
+            lookupItem.Enabled=rs.Enabled;
+            lookupItem.Text=rs.Text;
+            lookupItem.Image=rs.Image;
+        };
         MenuGroup("პროდუქცია",(Command.Pick,"F2"),(Command.Add,"Ctrl+Ins"),(Command.DuplicateRows,"Ctrl+D"),
             (Command.Top,""),(Command.Up,"Alt+↑"),(Command.Down,"Alt+↓"),(Command.Bottom,""),(Command.Delete,"Del"));
         MenuGroup("მონაცემები",(Command.Cloud,""),(Command.Source,""),(Command.Refresh,""),(Command.Folder,""));

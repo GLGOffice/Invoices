@@ -82,7 +82,9 @@ internal sealed class RegisterForm : Form
         prev.Dock=next.Dock=DockStyle.Right;
         prev.Click+=(_,_)=>MoveBy(-1);
         next.Click+=(_,_)=>MoveBy(1);
-        options.Controls.AddRange([next,prev,Until,DateLabel("—",23),From,DateLabel("პერიოდი",80),Mine]);
+        options.Controls.AddRange([prev,new Panel{Width=4,Dock=DockStyle.Right},next,Until,DateLabel("—",23),From,DateLabel("პერიოდი",80),Mine]);
+        searchRow.TabIndex=0;options.TabIndex=1;
+        Mine.TabIndex=0;From.TabIndex=1;Until.TabIndex=2;prev.TabIndex=3;next.TabIndex=4;
         controls.Controls.AddRange([options,searchRow]);
         var title=new InvoiceBand();
         title.Controls.AddRange([heading,new PictureBox{Image=Icons.Get("History"),Dock=DockStyle.Left,Width=27,
@@ -108,6 +110,7 @@ internal sealed class RegisterForm : Form
         actions.Controls.AddRange([shortcut,open,Gap(),copy,Gap(),close]);
         var status=new StatusStrip{Renderer=Classic.Renderer,Font=Classic.Body,ShowItemToolTips=true};
         status.Items.AddRange(new ToolStripItem[]{file,skipped,count,total});
+        controls.TabIndex=0;split.TabIndex=1;actions.TabIndex=2;
         Controls.AddRange([split,controls,title,actions,status]);
         Results.Visible=false;open.Enabled=copy.Enabled=false;
         Results.CurrentCellChanged+=(_,_)=>{if(!binding)Preview();};

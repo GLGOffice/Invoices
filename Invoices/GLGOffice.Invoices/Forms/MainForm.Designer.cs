@@ -70,6 +70,9 @@ partial class MainForm
     {
         if (disposing)
         {
+            lookupRequest?.Cancel();
+            lookupIcon.Dispose();
+            cancelIcon.Dispose();
             hints.Dispose();
             logo.Dispose();
         }

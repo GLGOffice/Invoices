@@ -45,9 +45,11 @@ public partial class MainForm : Form, IInvoiceView
         var about=new ToolStripButton("ინფორმაცია",Icons.Get("Help"),(_,_)=>MessageBox.Show(this,
             "GLGOffice Invoices • XML v1\n\nFatCow Farm-Fresh Icons • CC BY 3.0\nhttps://www.fatcow.com/free-icons\nPDFsharp • DejaVu Sans • Noto Sans",Text))
             {DisplayStyle=ToolStripItemDisplayStyle.Image};
-        bar.Items.Add(about);
         BuildChrome(about);
-        workspace.Resize += (_, _) => CenterSheet();
+        bar.SizeChanged+=(_,_)=>FitCommands();
+        actions.SizeChanged+=(_,_)=>FitCommands();
+        Shown+=(_,_)=>FitCommands();
+        workspace.Resize += (_, _) => {PlaceFields();CenterSheet();};
         Shown += (_, _) => CenterSheet();
     }
 
@@ -64,7 +66,7 @@ public partial class MainForm : Form, IInvoiceView
             {
                 DisplayStyle = compact ? ToolStripItemDisplayStyle.Image : ToolStripItemDisplayStyle.ImageAndText,
                 ToolTipText = title,
-                Padding = new Padding(2, 3, 2, 3),
+                Padding = new Padding(4, 3, 4, 3),
                 AccessibleName = title
             };
             buttons[c] = button;
@@ -80,6 +82,7 @@ public partial class MainForm : Form, IInvoiceView
         Add(bar, Command.Open, "გახსნა");
         Add(bar, Command.Save, "შენახვა");
         Add(bar, Command.SaveAs, "შენახვა როგორც…", true);
+        bar.Items.Add(new ToolStripSeparator());
         Add(bar,Command.Clients,"კლიენტი",false,"Client");
         Add(bar,Command.Prices,"ფასები",false,"Bank");
         buttons[Command.Clients].ToolTipText="კლიენტის არჩევა (F3)";
@@ -101,17 +104,19 @@ public partial class MainForm : Form, IInvoiceView
         Add(actions, Command.Pick, "პროდუქცია (F2)");
         Add(actions, Command.Add, "სტრიქონი");
         actions.Items.Add(new ToolStripSeparator());
+        Add(actions,Command.DuplicateRows,"სტრიქონების დუბლირება",true,"SaveAs");
+        actions.Items.Add(new ToolStripSeparator());
         Add(actions, Command.Top, "თავში", true);
         Add(actions, Command.Up, "ზემოთ", true);
         Add(actions, Command.Down, "ქვემოთ", true);
         Add(actions, Command.Bottom, "ბოლოში", true);
-        Add(actions,Command.DuplicateRows,"სტრიქონების დუბლირება",true,"SaveAs");
         Add(actions, Command.Delete, "წაშლა");
+        buttons[Command.Delete].Alignment=ToolStripItemAlignment.Right;
         actions.Items.Add(new ToolStripSeparator());
         sort.Items.AddRange(Headers);
         sort.SelectedIndex = 0;
         sort.Width = 140;
-        actions.Items.Add(new ToolStripLabel("დალაგება"));
+        actions.Items.Add(new ToolStripLabel("დალაგება"){Name="SortLabel"});
         actions.Items.Add(new ToolStripControlHost(sort) { AutoSize = false, Width = 146 });
         Add(actions, Command.Asc, "ზრდადობით", true);
         Add(actions, Command.Desc, "კლებადობით", true);
@@ -122,6 +127,41 @@ public partial class MainForm : Form, IInvoiceView
         amountStatus.Image = Icons.Get("Bank");
         sourceStatus.IsLink = true;
         sourceStatus.Click += (_, _) => Requested(Command.Source);
+    }
+
+    bool fitting;
+    void FitCommands()
+    {
+        if(fitting||IsDisposed||Disposing)return;
+        fitting=true;
+        try
+        {
+            Fit(bar,[Command.Source,Command.New,Command.Open,Command.Save,Command.Cloud,Command.Pdf,Command.Prices,Command.Clients]);
+            Fit(actions,[Command.Add,Command.Delete,Command.Pick]);
+        }
+        finally{fitting=false;}
+
+        void Fit(ToolStrip strip,Command[] compactOrder)
+        {
+            strip.SuspendLayout();
+            try
+            {
+                var labels=compactOrder.Where(buttons.ContainsKey).Select(c=>buttons[c]).ToArray();
+                foreach(var b in labels)b.DisplayStyle=ToolStripItemDisplayStyle.ImageAndText;
+                var sortLabel=strip.Items["SortLabel"];
+                if(sortLabel!=null)sortLabel.Available=true;
+                int Used()=>strip.Items.Cast<ToolStripItem>().Where(i=>i.Available)
+                    .Sum(i=>(i.AutoSize?i.GetPreferredSize(Size.Empty).Width:i.Width)+i.Margin.Horizontal);
+                int available=strip.ClientSize.Width-strip.Padding.Horizontal-LogicalToDeviceUnits(16);
+                if(sortLabel!=null&&Used()>available)sortLabel.Available=false;
+                foreach(var button in labels)
+                {
+                    if(Used()<=available)break;
+                    button.DisplayStyle=ToolStripItemDisplayStyle.Image;
+                }
+            }
+            finally{strip.ResumeLayout();}
+        }
     }
 
     Label Caption(string text, int x, int y, int w, int h, Color bg, float size = 9, ContentAlignment align = ContentAlignment.MiddleLeft)
@@ -146,7 +186,7 @@ public partial class MainForm : Form, IInvoiceView
     {
         var frame = new Panel
         {
-            BackColor = Color.FromArgb(224, 229, 233),
+            BackColor = Classic.Contrast?SystemColors.WindowText:Color.FromArgb(224, 229, 233),
             Padding = new Padding(0, 0, 0, 1)
         };
         frame.SetBounds(x, y, w, h);
@@ -155,7 +195,8 @@ public partial class MainForm : Form, IInvoiceView
             BorderStyle = BorderStyle.None,
             AutoSize = false,
             Font = new Font("Segoe UI", size, style),
-            BackColor = Pale,
+            ForeColor = SystemColors.WindowText,
+            BackColor = Classic.Contrast?SystemColors.Window:Pale,
             AccessibleName = hint,
             PlaceholderText = hint,
             Name = key,
@@ -167,13 +208,13 @@ public partial class MainForm : Form, IInvoiceView
             t.ScrollBars = ScrollBars.Vertical;
         t.Enter += (_, _) =>
         {
-            frame.BackColor = Color.RoyalBlue;
-            t.BackColor = Color.FromArgb(231, 243, 255);
+            frame.BackColor = Classic.Contrast?SystemColors.Highlight:Color.RoyalBlue;
+            t.BackColor = Classic.Contrast?SystemColors.Window:Color.FromArgb(231, 243, 255);
         };
         t.Leave += (_, _) =>
         {
-            frame.BackColor = Color.FromArgb(224, 229, 233);
-            t.BackColor = Pale;
+            frame.BackColor = Classic.Contrast?SystemColors.WindowText:Color.FromArgb(224, 229, 233);
+            t.BackColor = Classic.Contrast?SystemColors.Window:Pale;
         };
         t.TextChanged += (_, _) => Touch();
         hints.SetToolTip(t, hint);
@@ -196,7 +237,7 @@ public partial class MainForm : Form, IInvoiceView
         Text = fileStatus.Text + " — GLGOffice Invoices";
         sourceStatus.Text = count == 0 ? "საწყობის არჩევა" : "საწყობი • " + count;
         sourceStatus.ToolTipText = source;
-        buttons[Command.Folder].ToolTipText = folder ?? "აირჩიეთ PDF საქაღალდე";
+        buttons[Command.Folder].ToolTipText = "PDF საქაღალდე" + (folder==null?"":Environment.NewLine+folder);
     }
 
     public bool Confirm(string question) => MessageBox.Show(this, question, Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) == DialogResult.Yes;
@@ -223,6 +264,13 @@ public partial class MainForm : Form, IInvoiceView
 
     protected override bool ProcessCmdKey(ref Message m, Keys keys)
     {
+        if(keys==(Keys.Alt|Keys.R)&&rs.Enabled)
+        {
+            workspace.ScrollControlIntoView(rs);
+            rs.Focus();
+            rs.PerformClick();
+            return true;
+        }
         Command? c = keys switch
         {
             Keys.F8 => Command.Register,

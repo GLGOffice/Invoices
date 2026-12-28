@@ -34,6 +34,7 @@ internal abstract class PickerWindow:Form
         close.DialogResult=DialogResult.Cancel;Accept.DialogResult=DialogResult.OK;
         close.Dock=Accept.Dock=DockStyle.Right;AcceptButton=Accept;CancelButton=close;
         buttons.Controls.AddRange([Info,Accept,new Panel{Width=6,Dock=DockStyle.Right},close]);
+        filter.TabIndex=0;Table.TabIndex=1;BottomPane.TabIndex=2;buttons.TabIndex=3;
         Controls.AddRange([Table,BottomPane,buttons,filter,band]);
         Query.TextChanged+=(_,_)=>Filter();
         Query.KeyDown+=(_,e)=>{if(e.KeyData==Keys.Down&&Table.RowCount>0){Table.Focus();e.SuppressKeyPress=true;}};
@@ -122,6 +123,8 @@ internal sealed class ProductPicker:PickerWindow
         only.Text=$"მხოლოდ მონიშნული ({marked.Count})";
         Accept.Enabled=count>0;only.Enabled=marked.Count>0||OnlyMarked;
         Accept.Text=multiple?$"დამატება ({count})":"არჩევა";
+        Accept.AccessibleName=Accept.Text;
+        if(Table.Rows.Count==0&&marked.Count==0){Info.Text="პროდუქცია ვერ მოიძებნა";return;}
         Info.Text=!multiple?"შეამოწმეთ დასახელება, ერთეული და წყარო":marked.Count==0?
             "Ctrl / Shift  •  რამდენიმე სტრიქონი      Space  •  მონიშვნა":"დაემატება მხოლოდ მონიშნული პროდუქცია";
     }

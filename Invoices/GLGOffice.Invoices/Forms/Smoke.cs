@@ -30,6 +30,7 @@ partial class MainForm
                     throw new InvalidOperationException("Outside editor: "+pair.Key);
             if(buttons[Command.Clients].Placement!=ToolStripItemPlacement.Main||buttons[Command.Prices].Placement!=ToolStripItemPlacement.Main)
                 throw new InvalidOperationException("Client commands overflow");
+            CheckSheet();
             InvoicePage.Export(value,"Invoices-"+theme.Id+".pdf",theme);
             fields["STradeName"].DeselectAll();
             using var image=new Bitmap(Width,Height);
@@ -52,6 +53,7 @@ partial class MainForm
         if(!grid.Visible||workspace.Top<bar.Bottom||MainMenuStrip!.Bottom>bar.Top)
             throw new InvalidOperationException("Command bars overlap");
         Status(null,true,null,14,null);
+        VerifyLookupLayout();
         grid.CurrentCell=grid.Rows[1].Cells[3];
         grid.Focus();grid.BeginEdit(true);
         CaptureWindow(this,"Editing");grid.EndEdit();
@@ -70,6 +72,78 @@ partial class MainForm
         if(party.Name!="Manual"||party.Phone!="001"||party.Address!="B"||client.Party.Name!="Saved")
             throw new InvalidOperationException("Client preset or manual edit failed.");
         Close();
+    }
+
+    void CheckSheet()
+    {
+        var controls=overlays.Where(p=>p.Key!="Rule").ToDictionary(p=>p.Key,p=>p.Value);
+        controls.Add("RS",rs);controls.Add("Serial",serial);controls.Add("Items",grid);
+        controls.Add("Actions",actions);controls.Add("Sum",sum);
+        var seen=new Dictionary<string,Rectangle>();
+        foreach(var (key,control) in controls)
+        {
+            if(!sheet.ClientRectangle.Contains(control.Bounds)||control.Width<=0||control.Height<=0)
+                throw new InvalidOperationException($"{theme.Id} {Width} outside sheet: {key} {control.Bounds}");
+            foreach(var (other,rect) in seen)
+                if(rect.IntersectsWith(control.Bounds))
+                    throw new InvalidOperationException($"{theme.Id} {Width} overlap: {key} {control.Bounds} and {other} {rect}");
+            seen.Add(key,control.Bounds);
+        }
+        if(rs.Width<rs.GetPreferredSize(Size.Empty).Width||rs.Height<rs.Font.Height+LogicalToDeviceUnits(8)
+            ||rs.AccessibleName!=rs.Text||fields["CTaxId"].Width<TextRenderer.MeasureText("00000000000",fields["CTaxId"].Font).Width)
+            throw new InvalidOperationException($"Lookup clipped: {rs.Text} {rs.Size} needs {rs.GetPreferredSize(Size.Empty)}");
+        foreach(var strip in new[]{bar,actions})
+        {
+            var visible=strip.Items.Cast<ToolStripItem>().Where(i=>i.Available).ToList();
+            foreach(var item in visible)
+            {
+                if(item.Placement!=ToolStripItemPlacement.Main)
+                    throw new InvalidOperationException($"Toolbar overflow at {Width}: {item.Text} {strip.Width}");
+                if(item is ToolStripButton&&string.IsNullOrEmpty(item.AccessibleName))
+                    throw new InvalidOperationException("Unnamed tool button");
+                if(visible.Any(other=>other!=item&&other.Bounds.IntersectsWith(item.Bounds)))
+                    throw new InvalidOperationException($"Toolbar collision at {Width}: {item.Text}");
+            }
+        }
+    }
+    void VerifyLookupLayout()
+    {
+        var normal=Size;
+        var regular=rs.Font;
+        using var large=new Font(regular.FontFamily,13,FontStyle.Regular);
+        foreach(var index in new[]{0,1})
+        {
+            appearance.SelectedIndex=index;
+            Size=normal;
+            fields["CTaxId"].Focus();
+            if(!SelectNextControl(fields["CTaxId"],true,true,true,false)||!rs.Focused)
+                throw new InvalidOperationException("Tab from tax ID did not reach RS.ge");
+            CheckSheet();
+            if(index==1)CaptureWindow(this,"CompactLookup");
+            Size=MinimumSize;Application.DoEvents();
+            workspace.ScrollControlIntoView(rs);
+            CheckSheet();
+            if(workspace.HorizontalScroll.Visible)throw new InvalidOperationException("Horizontal scroll at minimum size");
+            CaptureWindow(this,"Narrow"+theme.Id);
+            rs.Font=large;PlaceFields();Application.DoEvents();
+            CheckSheet();
+            rs.Font=regular;PlaceFields();
+        }
+        Size=normal;appearance.SelectedIndex=0;Application.DoEvents();
+        var position=rs.Bounds;
+        string oldName=fields["CName"].Text;
+        var pending=FetchName(async(_,token)=>{await Task.Delay(Timeout.Infinite,token);return "unused";});
+        if(rs.Text!=CancelLookupLabel||position!=rs.Bounds)throw new InvalidOperationException("Lookup moved on start");
+        CheckSheet();
+        CaptureWindow(this,"LookupCancel");
+        var message=new Message();
+        ProcessCmdKey(ref message,Keys.Alt|Keys.R);
+        for(int i=0;i<100&&!pending.IsCompleted;i++){Application.DoEvents();Thread.Sleep(5);}
+        if(!pending.IsCompletedSuccessfully||fields["CName"].Text!=oldName||rs.Text!=LookupLabel||position!=rs.Bounds)
+            throw new InvalidOperationException("Lookup cancel failed");
+        if(!SelectNextControl(rs,true,true,true,false)||!fields["CCity"].Focused)
+            throw new InvalidOperationException("Tab from RS.ge did not reach the city");
+        workspace.AutoScrollPosition=Point.Empty;
     }
 
     static InvoiceType Sample(int i){

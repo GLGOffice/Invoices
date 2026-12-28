@@ -5,23 +5,38 @@ using GLGOffice.Invoices.Presentation;
 namespace GLGOffice.Invoices.Forms;
 partial class MainForm
 {
-    readonly Button rs=new(){Text="RS.ge",AccessibleName="სახელის ძიება ს/კ-ით",Padding=Padding.Empty};
+    const string LookupLabel="სახელის ძიება RS.ge-ზე";
+    const string CancelLookupLabel="ძიების გაუქმება";
+    readonly Button rs=new(){TextImageRelation=TextImageRelation.ImageBeforeText,
+        UseVisualStyleBackColor=true,Font=Classic.Body,UseMnemonic=false};
+    readonly Image lookupIcon=Icons.Get("Preview"),cancelIcon=Icons.Get("Cancel");
     CancellationTokenSource? lookupRequest;
-    async void FetchName(object? sender,EventArgs e)
+    void UpdateLookupButton()
     {
+        bool busy=lookupRequest!=null;
+        rs.Text=busy?CancelLookupLabel:LookupLabel;
+        rs.Image=busy?cancelIcon:lookupIcon;
+        rs.AccessibleName=rs.Text;
+        rs.AccessibleDescription=busy?"RS.ge-ზე სახელის ძიების გაუქმება (Alt+R)":
+            "კლიენტის ს/კ-ის გაგზავნა RS.ge-ზე. სახელი შეიცვლება მხოლოდ თქვენი თანხმობით (Alt+R).";
+        hints.SetToolTip(rs,rs.AccessibleDescription);
+    }
+    async Task FetchName(Func<string,CancellationToken,Task<string>> lookupName)
+    {
+        if(!rs.Enabled)return;
         if(lookupRequest!=null){lookupRequest.Cancel();return;}
         var id=fields["CTaxId"].Text;
         var original=fields["CName"].Text;
         using var cancel=lookupRequest=new();
-        rs.Text="×";
+        UpdateLookupButton();
         try
         {
-            var name=await new GLGOffice.Clients.TaxpayerLookup().NameAsync(id,cancel.Token);
+            var name=await lookupName(id,cancel.Token);
             if(!IsDisposed&&!cancel.IsCancellationRequested&&rs.Enabled&&id==fields["CTaxId"].Text&&original==fields["CName"].Text
                 &&Confirm($"RS.ge • {name}\nგამოვიყენოთ ეს სახელი?"))fields["CName"].Text=name;
         }
         catch(Exception ex){if(!IsDisposed&&!cancel.IsCancellationRequested)Error(ex.Message);}
-        finally{lookupRequest=null;if(!IsDisposed)rs.Text="RS.ge";}
+        finally{lookupRequest=null;if(!IsDisposed)UpdateLookupButton();}
     }
     string library="";
     Button serial=null!;
@@ -39,7 +54,7 @@ partial class MainForm
     public void DirectoryPath(string path)
     {
         library=path;
-        buttons[Command.Cloud].ToolTipText=path;
+        buttons[Command.Cloud].ToolTipText="Google Drive"+Environment.NewLine+path;
     }
     public PartyType CurrentClient()=>new(){Name=fields["CName"].Text.Trim(),TaxId=fields["CTaxId"].Text.Trim()};
     public void ChooseClient(List<Customer> clients)
