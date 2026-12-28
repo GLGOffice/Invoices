@@ -26,7 +26,11 @@ Use Conventional Commits. Set Version in Directory.Build.props with a matching c
 
 ### Client details
 
-Use Clients beta.4 or later to manage address and contact presets in the same directory. Choose a client and select the delivery address and contact. City, address and phone are copied into the invoice. The V1 invoice has no contact person or email field. Manual edits remain available after selection. Existing directory records are matched by tax ID or, if absent, name. Changing that identity can create a new client when saving. Click RS.ge beside the client ID to send that ID to the Revenue Service, then confirm the proposed name. Click × to cancel.
+Use Clients beta.4 or later to manage address and contact presets in the same directory. Choose a client and select the delivery address and contact. City, address and phone are copied into the invoice. The V1 invoice has no contact person or email field. Manual edits remain available after selection. Existing directory records are matched by tax ID or, if absent, name. Changing that identity can create a new client when saving.
+
+**სახელის ძიება RS.ge-ზე** (Find name on RS.ge) sends the client's 9- or 11-digit tax ID to the Revenue Service. Press **Alt+R** or Tab from the tax ID to the lookup button and press Space. Choose **ძიების გაუქმება** (Cancel search) or press **Alt+R** again to cancel. A successful lookup offers a name for confirmation. It does not verify the invoice or update the client directory. You can also find this command in the invoice menu.
+
+The lookup button stays beside the ID or moves to its own row when space is limited. Tab continues to the city. The number generator follows the invoice number in the Tab order.
 
 ### Legacy inventory 0.1
 
@@ -48,10 +52,10 @@ GLGOffice.Invoices.Pricing owns [Prices.v1.xsd](Storage.Xml/Prices.v1.xsd) and P
 
 ### Windows previews
 
-[All 14 screens](Screens.md) · [Design research](Design.md) · [2019 PDF](https://github.com/GLGOffice/Invoices/releases/download/v1.0.0-beta.6/Invoices-2019.pdf) · [Compact PDF](https://github.com/GLGOffice/Invoices/releases/download/v1.0.0-beta.6/Invoices-Compact.pdf)
+[All 18 screens](Screens.md) · [Design research](Design.md) · [2019 PDF](https://github.com/GLGOffice/Invoices/releases/download/v1.0.0-beta.7/Invoices-2019.pdf) · [Compact PDF](https://github.com/GLGOffice/Invoices/releases/download/v1.0.0-beta.7/Invoices-Compact.pdf)
 
 These captures and PDFs use sample records. The Windows build tests the editor, register and pickers before publishing.
 
-![Invoice register](https://github.com/GLGOffice/Invoices/releases/download/v1.0.0-beta.6/Invoices-Register.png)
+![Invoice register](https://github.com/GLGOffice/Invoices/releases/download/v1.0.0-beta.7/Invoices-Register.png)
 
-![2019 editor](https://github.com/GLGOffice/Invoices/releases/download/v1.0.0-beta.6/Invoices-2019.png)
+![2019 editor](https://github.com/GLGOffice/Invoices/releases/download/v1.0.0-beta.7/Invoices-2019.png)

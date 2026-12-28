@@ -101,7 +101,7 @@ partial class MainForm
         history.Enabled=!string.IsNullOrWhiteSpace(fields["CName"].Text)||!string.IsNullOrWhiteSpace(fields["CTaxId"].Text);
         unlock.Visible=protectedInvoice;
     }
-    void BuildChrome(ToolStripButton about)
+    void BuildChrome(ToolStripMenuItem about)
     {
         Font=Classic.Body;
         workspace.BackColor=Classic.Contrast?SystemColors.AppWorkspace:Color.FromArgb(166,189,217);
@@ -118,7 +118,7 @@ partial class MainForm
                 var b=buttons[c];
                 var item=new ToolStripMenuItem(b.Text,b.Image,(_,_)=>Requested(c)){ShortcutKeyDisplayString=keys};
                 group.DropDownItems.Add(item);
-                group.DropDownOpening+=(_,_)=>item.Enabled=b.Enabled&&(c!=Command.EditInvoice||protectedInvoice);
+                group.DropDownOpening+=(_,_)=>item.Enabled=b.Enabled&&(c!=Command.EditInvoice||protectedInvoice)&&(c!=Command.CustomerHistory||history.Enabled);
                 if(keys!="")b.ToolTipText=b.Text+"  ("+keys+")";
             }
         }
@@ -137,7 +137,7 @@ partial class MainForm
         MenuGroup("პროდუქცია",(Command.Pick,"F2"),(Command.Add,"Ctrl+Ins"),(Command.DuplicateRows,"Ctrl+D"),
             (Command.Top,""),(Command.Up,"Alt+↑"),(Command.Down,"Alt+↓"),(Command.Bottom,""),(Command.Delete,"Del"));
         MenuGroup("მონაცემები",(Command.Cloud,""),(Command.Source,""),(Command.Refresh,""),(Command.Folder,""));
-        menu.Items.Add(new ToolStripMenuItem("ინფორმაცია",about.Image,(_,_)=>about.PerformClick()){Alignment=ToolStripItemAlignment.Right});
+        menu.Items.Add(about);
         var band=new InvoiceBand();
         history.Dock=unlock.Dock=DockStyle.Right;
         history.Click+=(_,_)=>Requested(Command.CustomerHistory);

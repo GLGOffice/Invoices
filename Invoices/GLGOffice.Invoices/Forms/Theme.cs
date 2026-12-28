@@ -29,6 +29,7 @@ partial class MainForm
         hints.SetToolTip(serial,"ნომრის მინიჭება წლის PDF ფაილების მიხედვით");
         sheet.Controls.Add(serial);
         UpdateLookupButton();
+        rs.FontChanged+=(_,_)=>PlaceFields();
         rs.Click+=async(_,_)=>await FetchName(new GLGOffice.Clients.TaxpayerLookup().NameAsync);
         sheet.Controls.Add(rs);
         var layout=theme.Fields(new InvoiceType(),600).ToDictionary(x=>x.Key);
@@ -65,6 +66,7 @@ partial class MainForm
             if(slot.Key=="CTaxId")rs.TabIndex=order++;
         }
         actions.TabIndex=overlays["CPhone"].TabIndex+1;
+        actions.TabStop=true;
         grid.TabIndex=actions.TabIndex+1;
         foreach(var key in new[]{"Bank","BankCode","Account","Note"})overlays[key].TabIndex=++order;
         appearance.SelectedIndexChanged+=(_,_)=>{
@@ -136,8 +138,8 @@ partial class MainForm
                     if(slot.Key=="CTaxId")
                     {
                         end=x+idWidth;
-                        rs.SetBounds(stack?x:end+gap,stack?y+h+gap/2:y+(h+extra-lookupHeight)/2,
-                            Math.Min(lookupWidth,right-x),lookupHeight);
+                        int start=stack?Math.Min(x,right-lookupWidth):end+gap;
+                        rs.SetBounds(start,stack?y+h+gap/2:y+(h+extra-lookupHeight)/2,lookupWidth,lookupHeight);
                     }
                     if(!stack)y+=extra/2;
                 }
@@ -163,6 +165,8 @@ partial class MainForm
                 }
             }
             sheet.Height=overlays.Values.Max(c=>c.Bottom)+Px(18);
+            pageArea.Height=sheet.Height+Px(20);
+            CenterSheet();
         }
         finally{sheet.ResumeLayout();placing=false;}
     }

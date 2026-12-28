@@ -40,7 +40,7 @@ partial class MainForm
             {
                 workspace.AutoScrollPosition=new Point(0,sheet.Height);
                 CaptureWindow(this,"Payment");
-                if(sheet.Top+overlays["Note"].Bottom>workspace.ClientSize.Height)
+                if(workspace.RectangleToClient(sheet.RectangleToScreen(overlays["Note"].Bounds)).Bottom>workspace.ClientSize.Height)
                     throw new InvalidOperationException("The payment note cannot be reached by scrolling");
                 workspace.AutoScrollPosition=Point.Empty;
             }
@@ -114,22 +114,29 @@ partial class MainForm
         foreach(var index in new[]{0,1})
         {
             appearance.SelectedIndex=index;
-            Size=normal;
+            Size=normal;workspace.AutoScrollPosition=Point.Empty;
             fields["CTaxId"].Focus();
             if(!SelectNextControl(fields["CTaxId"],true,true,true,false)||!rs.Focused)
                 throw new InvalidOperationException("Tab from tax ID did not reach RS.ge");
             CheckSheet();
             if(index==1)CaptureWindow(this,"CompactLookup");
+            foreach(int w in new[]{960,900,840,780,754})
+            {
+                Width=w;Application.DoEvents();
+                CheckSheet();
+            }
             Size=MinimumSize;Application.DoEvents();
             workspace.ScrollControlIntoView(rs);
             CheckSheet();
-            if(workspace.HorizontalScroll.Visible)throw new InvalidOperationException("Horizontal scroll at minimum size");
+            var hit=workspace.RectangleToClient(sheet.RectangleToScreen(rs.Bounds));
+            if(workspace.HorizontalScroll.Visible||sheet.Right>workspace.ClientSize.Width||!workspace.ClientRectangle.Contains(hit))
+                throw new InvalidOperationException($"Unreachable controls: {theme.Id} viewport {workspace.ClientRectangle} sheet {sheet.Bounds} button {hit}");
             CaptureWindow(this,"Narrow"+theme.Id);
             rs.Font=large;PlaceFields();Application.DoEvents();
             CheckSheet();
             rs.Font=regular;PlaceFields();
         }
-        Size=normal;appearance.SelectedIndex=0;Application.DoEvents();
+        Size=normal;appearance.SelectedIndex=0;workspace.AutoScrollPosition=Point.Empty;Application.DoEvents();
         var position=rs.Bounds;
         string oldName=fields["CName"].Text;
         var pending=FetchName(async(_,token)=>{await Task.Delay(Timeout.Infinite,token);return "unused";});

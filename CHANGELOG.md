@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.0-beta.7
+
+- Label the client lookup **სახელის ძიება RS.ge-ზე** (Find name on RS.ge). Press **Alt+R** to start or cancel. The client name still requires confirmation.
+- Keep the VAT ID, lookup, serial button and toolbars accessible down to 720 × 500. Use a separate lookup row when needed in Compact. Separate Delete from the row movement buttons.
+- Improve keyboard order, focus outlines and Windows high contrast colors. Place Previous before Next in the invoice register.
+- Add [Windows screenshots and layout checks](https://github.com/GLGOffice/Invoices/blob/v1.0.0-beta.7/Screens.md). The print layouts and XML schemas are unchanged.
+
 ## 1.0.0-beta.6
 
 - Press F8 to browse saved invoices or Ctrl+H for the current client's history. Search invoice numbers, client details and products. Filter by date, sort by column and inspect lines before opening.

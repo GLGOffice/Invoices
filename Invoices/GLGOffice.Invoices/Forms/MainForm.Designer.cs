@@ -7,9 +7,11 @@ partial class MainForm
         AutoScroll = true,
         BackColor = Color.FromArgb(218, 224, 230)
     };
+    // Scroll only the docked page. Centering the sheet must not change the viewport's scroll range.
+    readonly Panel pageArea = new() { Dock = DockStyle.Top };
     readonly Panel sheet = new()
     {
-        BackColor = Color.White,
+        BackColor = SystemColors.Window,
         Size = new Size(930, 764),
         BorderStyle = BorderStyle.FixedSingle
     };
@@ -59,7 +61,8 @@ partial class MainForm
         MinimumSize = new Size(720, 500);
         StartPosition = FormStartPosition.CenterScreen;
         Text = "GLGOffice • Invoices";
-        workspace.Controls.Add(sheet);
+        pageArea.Controls.Add(sheet);
+        workspace.Controls.Add(pageArea);
         Controls.Add(workspace);
         Controls.Add(bar);
         Controls.Add(strip);

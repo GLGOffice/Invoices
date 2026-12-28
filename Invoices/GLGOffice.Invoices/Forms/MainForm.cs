@@ -42,20 +42,21 @@ public partial class MainForm : Form, IInvoiceView
         BuildGrid();
         PlaceFields();
         sheet.ResumeLayout();
-        var about=new ToolStripButton("ინფორმაცია",Icons.Get("Help"),(_,_)=>MessageBox.Show(this,
+        var about=new ToolStripMenuItem("ინფორმაცია",Icons.Get("Help"),(_,_)=>MessageBox.Show(this,
             "GLGOffice Invoices • XML v1\n\nFatCow Farm-Fresh Icons • CC BY 3.0\nhttps://www.fatcow.com/free-icons\nPDFsharp • DejaVu Sans • Noto Sans",Text))
-            {DisplayStyle=ToolStripItemDisplayStyle.Image};
+            {Alignment=ToolStripItemAlignment.Right};
         BuildChrome(about);
         bar.SizeChanged+=(_,_)=>FitCommands();
         actions.SizeChanged+=(_,_)=>FitCommands();
         Shown+=(_,_)=>FitCommands();
-        workspace.Resize += (_, _) => {PlaceFields();CenterSheet();};
+        workspace.Resize += (_, _) => PlaceFields();
+        pageArea.Resize += (_, _) => CenterSheet();
         Shown += (_, _) => CenterSheet();
     }
 
     void CenterSheet()
     {
-        sheet.Location = new Point(Math.Max(10, (workspace.ClientSize.Width - sheet.Width) / 2) + workspace.AutoScrollPosition.X, 10 + workspace.AutoScrollPosition.Y);
+        sheet.Location = new Point(Math.Max(0,(pageArea.ClientSize.Width-sheet.Width)/2),LogicalToDeviceUnits(10));
     }
 
     void BuildTools()
@@ -186,7 +187,7 @@ public partial class MainForm : Form, IInvoiceView
     {
         var frame = new Panel
         {
-            BackColor = Classic.Contrast?SystemColors.WindowText:Color.FromArgb(224, 229, 233),
+            BackColor = Classic.Contrast?SystemColors.Window:Pale,
             Padding = new Padding(0, 0, 0, 1)
         };
         frame.SetBounds(x, y, w, h);
@@ -208,13 +209,23 @@ public partial class MainForm : Form, IInvoiceView
             t.ScrollBars = ScrollBars.Vertical;
         t.Enter += (_, _) =>
         {
-            frame.BackColor = Classic.Contrast?SystemColors.Highlight:Color.RoyalBlue;
-            t.BackColor = Classic.Contrast?SystemColors.Window:Color.FromArgb(231, 243, 255);
+            frame.BackColor=t.BackColor=Classic.Contrast?SystemColors.Window:Color.FromArgb(231,243,255);
+            frame.Invalidate();
         };
         t.Leave += (_, _) =>
         {
-            frame.BackColor = Classic.Contrast?SystemColors.WindowText:Color.FromArgb(224, 229, 233);
-            t.BackColor = Classic.Contrast?SystemColors.Window:Pale;
+            frame.BackColor=t.BackColor=Classic.Contrast?SystemColors.Window:Pale;
+            frame.Invalidate();
+        };
+        frame.Paint+=(_,e)=>{
+            var line=Classic.Contrast?SystemColors.WindowText:Color.FromArgb(204,217,230);
+            var focus=Classic.Contrast?SystemColors.Highlight:Color.FromArgb(18,85,169);
+            if(t.Focused)ControlPaint.DrawBorder(e.Graphics,frame.ClientRectangle,focus,ButtonBorderStyle.Solid);
+            else
+            {
+                using var pen=new Pen(line);
+                e.Graphics.DrawLine(pen,0,frame.Height-1,frame.Width-1,frame.Height-1);
+            }
         };
         t.TextChanged += (_, _) => Touch();
         hints.SetToolTip(t, hint);

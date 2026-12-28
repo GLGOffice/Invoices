@@ -46,6 +46,15 @@ partial class MainForm
         grid.DefaultCellStyle.SelectionBackColor = Color.FromArgb(197, 222, 249);
         grid.DefaultCellStyle.SelectionForeColor = Color.Black;
         grid.GridColor = Color.Gainsboro;
+        if(Classic.Contrast)
+        {
+            grid.RowsDefaultCellStyle.BackColor=grid.AlternatingRowsDefaultCellStyle.BackColor=SystemColors.Window;
+            grid.DefaultCellStyle.ForeColor=SystemColors.WindowText;
+            grid.DefaultCellStyle.SelectionBackColor=SystemColors.Highlight;
+            grid.DefaultCellStyle.SelectionForeColor=SystemColors.HighlightText;
+            grid.BackgroundColor=SystemColors.Window;
+            grid.GridColor=SystemColors.WindowText;
+        }
         for (int i = 0; i < 6; i++)
         {
             var col = new DataGridViewTextBoxColumn
@@ -260,6 +269,7 @@ partial class MainForm
             var qty=line.Cells[3];
             qty.ToolTipText=line.ErrorText;
             qty.Style.BackColor=line.ErrorText.Length==0?Color.Empty:Classic.Match;
+            qty.Style.SelectionForeColor=line.ErrorText.Length==0||Classic.Contrast?Color.Empty:Color.White;
             qty.Style.SelectionBackColor=line.ErrorText.Length==0||Classic.Contrast?Color.Empty:Color.FromArgb(159,67,4);
         }
         amountStatus.Text = valid ? Money(amount) : "—";
