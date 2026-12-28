@@ -133,6 +133,7 @@ partial class MainForm
         {
             Command.Add,
             Command.Pick,
+            Command.DuplicateRows,
             Command.Top,
             Command.Up,
             Command.Down,
@@ -156,6 +157,7 @@ partial class MainForm
         rowStatus.Text = $"მონიშნული {s.Length} / {grid.RowCount}";
         foreach (var c in new[]
         {
+            Command.DuplicateRows,
             Command.Top,
             Command.Up,
             Command.Down,
@@ -250,6 +252,10 @@ partial class MainForm
                 Article=Value(r,0),Name=Value(r,1),Unit=Value(r,2),Quantity=Numeric(r,3)}));
             foreach(var (index,message) in warnings)grid.Rows[index].ErrorText=message;
         }
+        var issues=grid.Rows.Cast<DataGridViewRow>().Where(r=>r.ErrorText.Length>0).ToArray();
+        warning.Visible=issues.Length>0;
+        warning.Text=(valid?"ნაშთი":"შეცდომა")+" ("+issues.Length+")";
+        warning.ToolTipText=string.Join(Environment.NewLine,issues.Select(r=>r.ErrorText).Distinct().Take(5));
         amountStatus.Text = valid ? Money(amount) : "—";
         sum.Text = SumTitle + "                  " + amountStatus.Text;
     }
@@ -344,6 +350,7 @@ partial class MainForm
             RowHeadersVisible = false,
             SelectionMode = DataGridViewSelectionMode.FullRowSelect
         };
+        Classic.StyleGrid(list);
         var ok = new Button
         {
             Dock = DockStyle.Bottom,

@@ -34,7 +34,7 @@ partial class MainForm
         if(!value)foreach(DataGridViewColumn column in grid.Columns)column.ReadOnly=column.Index==5;
         grid.ContextMenuStrip!.Enabled=!value;
         foreach(var c in new[]{Command.Save,Command.SaveAs,Command.Profile,Command.Clients,Command.Prices})buttons[c].Enabled=!value;
-        buttons[Command.EditInvoice].Visible=value;
+        protectedInvoice=value;UpdateHeader();
     }
     public void DirectoryPath(string path)
     {

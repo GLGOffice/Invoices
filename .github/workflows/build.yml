@@ -42,6 +42,7 @@ jobs:
           $v = "${{ steps.version.outputs.version }}"
           New-Item -Type Directory artifacts/dist | Out-Null
           Move-Item Invoices-*.png artifacts/dist/
+          Move-Item Invoices-*.pdf artifacts/dist/
           Copy-Item README.md,CHANGELOG.md artifacts/app/
           Copy-Item DRIVE.md,CREDITS.txt artifacts/app/
           Copy-Item Core/Assets/*license.txt artifacts/app/

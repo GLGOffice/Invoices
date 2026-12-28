@@ -24,7 +24,8 @@ public enum Command
     Bottom,
     Delete,
     Asc,
-    Desc
+    Desc,
+    Register, CustomerHistory, DuplicateRows
 }
 
 public interface IInvoiceView
@@ -35,6 +36,8 @@ public interface IInvoiceView
     void Display(InvoiceType bill);
     void Lock(bool value) {}
     void DirectoryPath(string path) {}
+    RegisterPick? Browse(RegisterPresenter presenter)=>null;
+    void FocusNumber() {}
     PartyType CurrentClient()=>new();
     void EditPrices(Workspace store) {}
     void ChooseClient(List<Customer> clients) {}
@@ -70,7 +73,7 @@ public sealed class InvoicePresenter
     readonly string settings, profile;
     Paths paths = new();
     string? filename;
-    bool dirty,locked;
+    bool dirty,locked,copyDraft;
     readonly Workspace store;
     string? loadedHash;
     string LibraryPath=>Path.Combine(Path.GetDirectoryName(settings)!,"Library.xml");
@@ -129,10 +132,30 @@ public sealed class InvoicePresenter
         var hash=file==null?null:Workspace.Hash(File.ReadAllBytes(file));
         view.Display(bill);
         loadedHash=hash;
+        copyDraft=false;
         locked=file!=null;
         view.Lock(locked);
         filename = file;
         dirty = false;
+    }
+
+    void Browse(bool history)
+    {
+        var choice=view.Browse(new RegisterPresenter(store.Cache,view.CurrentClient(),history,filename));
+        if(choice==null)return;
+        var entry=choice.Entry;
+        using var source=new FileStream(entry.Path,FileMode.Open,FileAccess.Read,FileShare.Read);
+        if(Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(source))!=entry.Revision)
+            throw new IOException("ინვოისი შეიცვალა. ხელახლა გახსენით ჟურნალი.");
+        var invoice=documents.Open(entry.Path);
+        if(!MayClose())return;
+        if(!choice.Copy){Show(invoice,entry.Path);return;}
+        invoice.Date=DateTime.Today;
+        invoice.Number="";
+        Show(invoice,null);
+        copyDraft=true;
+        dirty=true;
+        view.FocusNumber();
     }
 
     void NewInvoice()
@@ -181,9 +204,13 @@ public sealed class InvoicePresenter
     {
         try
         {
-            if(locked && c is not (Command.Open or Command.New or Command.Print or Command.Preview or Command.Pdf or Command.Cloud or Command.Source or Command.Refresh or Command.Folder or Command.EditInvoice))return;
+            if(locked && c is not (Command.Register or Command.CustomerHistory or Command.Open or Command.New or Command.Print or Command.Preview or Command.Pdf or Command.Cloud or Command.Source or Command.Refresh or Command.Folder or Command.EditInvoice))return;
             switch (c)
             {
+                case Command.Register:
+                case Command.CustomerHistory:
+                    Browse(c==Command.CustomerHistory);
+                    break;
                 case Command.EditInvoice:
                     if(locked && view.Confirm("ინვოისი დაცულია. ნამდვილად გსურთ რედაქტირება?"))
                     { locked=false;view.Lock(false); }
@@ -232,7 +259,9 @@ public sealed class InvoicePresenter
                         if(Workspace.Reserved(Path.GetFileName(target)))throw new IOException("Clients.xml — დაცული ფაილი");
                         if(string.Equals(target,filename,StringComparison.OrdinalIgnoreCase) && File.Exists(target)&&Workspace.Hash(File.ReadAllBytes(target))!=loadedHash)
                             throw new IOException("ფაილი შეიცვალა. შეინახეთ სხვა სახელით.");
+                        if(copyDraft&&File.Exists(target))throw new IOException("ასლისთვის აირჩიეთ ახალი ფაილის სახელი.");
                         documents.Save(target, bill);
+                        copyDraft=false;
                         loadedHash=Workspace.Hash(File.ReadAllBytes(target));
                         store.Remember(bill);
                         filename = target;
@@ -305,7 +334,17 @@ public sealed class InvoicePresenter
         }
 
         var items = view.ReadInvoice().Items;
-        if (c is Command.Add or Command.Pick)
+        if(c==Command.DuplicateRows)
+        {
+            if(indices.Length==0)return;
+            var copies=indices.Order().Select(i=>items[i]).Select(i=>new ItemType{
+                Article=i.Article,Name=i.Name,Unit=i.Unit,Quantity=i.Quantity,UnitPrice=i.UnitPrice
+            }).ToArray();
+            int first=indices.Max()+1;
+            items.InsertRange(first,copies);
+            indices=Enumerable.Range(first,copies.Length).ToArray();
+        }
+        else if (c is Command.Add or Command.Pick)
         {
             int start = items.Count;
             if (c == Command.Add)

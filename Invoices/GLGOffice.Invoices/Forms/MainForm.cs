@@ -46,6 +46,7 @@ public partial class MainForm : Form, IInvoiceView
             "GLGOffice Invoices • XML v1\n\nFatCow Farm-Fresh Icons • CC BY 3.0\nhttps://www.fatcow.com/free-icons\nPDFsharp • DejaVu Sans • Noto Sans",Text))
             {DisplayStyle=ToolStripItemDisplayStyle.Image};
         bar.Items.Add(about);
+        BuildChrome(about);
         workspace.Resize += (_, _) => CenterSheet();
         Shown += (_, _) => CenterSheet();
     }
@@ -63,7 +64,7 @@ public partial class MainForm : Form, IInvoiceView
             {
                 DisplayStyle = compact ? ToolStripItemDisplayStyle.Image : ToolStripItemDisplayStyle.ImageAndText,
                 ToolTipText = title,
-                Padding = new Padding(3, 2, 3, 2),
+                Padding = new Padding(2, 3, 2, 3),
                 AccessibleName = title
             };
             buttons[c] = button;
@@ -71,6 +72,10 @@ public partial class MainForm : Form, IInvoiceView
         }
 
         Add(bar, Command.EditInvoice,"რედაქტირება");
+        Add(bar,Command.CustomerHistory,"კლიენტის ისტორია",false,"History");
+        buttons[Command.EditInvoice].Available=buttons[Command.CustomerHistory].Available=false;
+        Add(bar,Command.Register,"ჟურნალი",false,"History");
+        bar.Items.Add(new ToolStripSeparator());
         Add(bar, Command.New, "ახალი");
         Add(bar, Command.Open, "გახსნა");
         Add(bar, Command.Save, "შენახვა");
@@ -100,6 +105,7 @@ public partial class MainForm : Form, IInvoiceView
         Add(actions, Command.Up, "ზემოთ", true);
         Add(actions, Command.Down, "ქვემოთ", true);
         Add(actions, Command.Bottom, "ბოლოში", true);
+        Add(actions,Command.DuplicateRows,"სტრიქონების დუბლირება",true,"SaveAs");
         Add(actions, Command.Delete, "წაშლა");
         actions.Items.Add(new ToolStripSeparator());
         sort.Items.AddRange(Headers);
@@ -184,6 +190,7 @@ public partial class MainForm : Form, IInvoiceView
 
     public void Status(string? file, bool dirty, string? source, int count, string? folder)
     {
+        activeFile=file;pending=dirty;UpdateHeader();
         fileStatus.Text = (dirty ? "* " : "") + (file == null ? "ახალი ინვოისი" : Path.GetFileName(file));
         fileStatus.ToolTipText = file;
         Text = fileStatus.Text + " — GLGOffice Invoices";
@@ -218,6 +225,12 @@ public partial class MainForm : Form, IInvoiceView
     {
         Command? c = keys switch
         {
+            Keys.F8 => Command.Register,
+            Keys.Control | Keys.H => Command.CustomerHistory,
+            Keys.Control | Keys.E => Command.Pdf,
+            Keys.Control | Keys.F2 => Command.Preview,
+            Keys.Control | Keys.Shift | Keys.S => Command.SaveAs,
+            Keys.Control | Keys.D when grid.ContainsFocus => Command.DuplicateRows,
             Keys.Control | Keys.N => Command.New,
             Keys.Control | Keys.S => Command.Save,
             Keys.Control | Keys.O => Command.Open,

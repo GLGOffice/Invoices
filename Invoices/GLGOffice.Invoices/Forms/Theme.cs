@@ -22,6 +22,7 @@ partial class MainForm
         sort.AccessibleName="დალაგების სვეტი";
         grid.AccessibleName="ინვოისის პროდუქცია";
         bar.Items.Insert(0,appearance);
+        bar.Items.Insert(1,new ToolStripSeparator());
         date.ValueChanged+=(_,_)=>Touch();
         serial=new Button{Image=Icons.Get(Command.Serial),AccessibleName="ნომრის მინიჭება"};
         serial.Click+=(_,_)=>Requested(Command.Serial);
