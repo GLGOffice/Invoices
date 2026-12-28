@@ -214,6 +214,45 @@ try
     File.WriteAllText(path, "<Invalid/>");
     view.Send(Command.Open);
     Test(view.LastError != null && view.Bill.Number == "01001", "Invalid import retains current invoice");
+    {
+        var archive=Path.Combine(view.Folder,"Invoice-01001.xml");
+        var original=view.Bill;
+        Documents.Write(archive,original);
+        var sourceBytes=File.ReadAllBytes(archive);
+        var another=Documents.Load<InvoiceType>(archive);
+        another.Client.Name="Other client";another.Client.TaxId="000000001";another.Number="01002";
+        another.Date=another.Date.AddDays(-1);
+        Documents.Write(Path.Combine(view.Folder,"other.xml"),another);
+        string malformed=Path.Combine(view.Folder,"damaged.xml");
+        File.WriteAllText(malformed,"<invalid/>");
+        var register=new RegisterPresenter(view.Folder,original.Client,true,archive);
+        var entries=register.Scan(CancellationToken.None);
+        Test(entries.Entries.Count==2&&entries.Skipped.Count==1&&entries.Skipped[0].StartsWith("damaged.xml"),
+            "Register excludes sidecars and reports damaged files");
+        var found=register.Filter(entries.Entries,"",true,original.Date,original.Date);
+        Test(found.Length==1&&found[0].Bill.Number=="01001"&&register.History,"Inclusive register interval and client history");
+        Test(register.Filter(entries.Entries,"000000001",false,null,null).Single().Bill.Number=="01002"&&
+            register.Filter(entries.Entries,original.Items[0].Article!,false,null,null).Length==2,"Search by tax ID and SKU");
+        Test(register.Filter(entries.Entries,"",false,null,null,0,false)[0].Bill.Number=="01002","Register date ordering");
+        view.Choice=new(found[0],false);view.LastError=null;view.Send(Command.Register);
+        Test(view.Locked&&!view.Dirty&&view.LastError==null&&view.Bill.Number=="01001","Register opens read-only");
+        view.Choice=new(found[0],true);view.Send(Command.CustomerHistory);
+        Test(!view.Locked&&view.Dirty&&view.Bill.Date==DateTime.Today&&view.Bill.Number==""&&
+            view.Bill.Items[0].UnitPrice==original.Items[0].UnitPrice&&view.Bill.BankDetails.Bank==original.BankDetails.Bank,
+            "Repeat as a fresh draft retaining prices and bank");
+        view.Answer=false;view.Send(Command.Register);
+        Test(view.Dirty&&view.Bill.Number=="","Declining to discard preserves previous draft");
+        view.Answer=true;
+        view.Bill.Number="01003";view.Target=archive;view.Send(Command.Save);
+        Test(view.Dirty&&view.LastError!=null&&File.ReadAllBytes(archive).SequenceEqual(sourceBytes),"Copy cannot replace its source");
+        view.Target=Path.Combine(view.Folder,"copy.xml");view.LastError=null;view.Send(Command.Save);
+        Test(!view.Dirty&&view.LastError==null&&File.Exists(view.Target)&&File.ReadAllBytes(archive).SequenceEqual(sourceBytes),"Save new XML separately");
+        view.Selection=[0,2];view.Send(Command.DuplicateRows);
+        Test(view.Selection.SequenceEqual([3,4])&&view.Bill.Items.Count==5&&
+            !ReferenceEquals(view.Bill.Items[0],view.Bill.Items[3])&&view.Bill.Items[4].Name==original.Items[2].Name,"Duplicate selected rows in order");
+        File.WriteAllText(archive,"<changed/>");view.Send(Command.Register);
+        Test(view.LastError!=null&&view.Bill.Number=="01003","Refuse stale register choice");
+    }
     var products = Warehouse.Read(Path.Combine(AppContext.BaseDirectory, "fixture.xlsx"));
     Test(products.Count == 14 && products.Count(p=>p.Code=="001")==8 && products[0].Code == "001" && products[0].Price == 2.75m, "Seven warehouse tables retain all variants");
     var workbook=Path.Combine(AppContext.BaseDirectory,"fixture.xlsx");

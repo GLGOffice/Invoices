@@ -46,10 +46,10 @@ partial class MainForm
         Status(null,true,null,14,null);
         grid.CurrentCell=grid.Rows[1].Cells[3];
         grid.Focus();grid.BeginEdit(true);
-        Capture(this,"Editing");grid.EndEdit();
+        CaptureWindow(this,"Editing");grid.EndEdit();
         StockChanged(new StockIndex([new Product("212020","მეტალის ბურღი D2.0","ცალი",3.25m,1)]));
         if(!warning.Visible||grid.Rows[0].ErrorText=="")throw new InvalidOperationException("Stock status missing");
-        Capture(this,"Stock");
+        CaptureWindow(this,"Stock");
         StockChanged(new StockIndex([]));
         VerifyRegister();
         Rows([],[]);
@@ -75,7 +75,7 @@ partial class MainForm
                 new(){Article="002154",Name="ქანჩის გასაღები 14 მმ",Unit="ცალი",Quantity=i%5+1,UnitPrice=12.50m},
                 new(){Article="304012",Name="საზომი ლენტი 5 მ",Unit="ცალი",Quantity=3,UnitPrice=7.80m}]};
     }
-    static void Capture(Form form,string key){
+    static void CaptureWindow(Form form,string key){
         Application.DoEvents();form.Refresh();
         using var image=new Bitmap(form.Width,form.Height);
         form.DrawToBitmap(image,new Rectangle(Point.Empty,form.Size));
@@ -89,17 +89,17 @@ partial class MainForm
             form.Show(this);
             for(int i=0;i<600&&!form.Ready;i++){Application.DoEvents();Thread.Sleep(10);}
             if(form.Results.RowCount!=17||form.Lines.RowCount!=3)throw new InvalidOperationException("Register preview");
-            form.Results.Focus();Capture(form,"Register");
+            form.Results.Focus();CaptureWindow(form,"Register");
             form.Mine.Checked=true;
             if(form.Results.RowCount!=5)throw new InvalidOperationException("Customer history");
-            Capture(form,"History");
+            CaptureWindow(form,"History");
             form.Mine.Checked=false;
             form.Search.Focus();form.Search.Text="212020";
             if(form.Results.RowCount!=6)throw new InvalidOperationException("SKU search");
-            Capture(form,"Search");
+            CaptureWindow(form,"Search");
             form.Search.Text="absent";
             if(form.Selected!=null||form.Lines.RowCount!=0)throw new InvalidOperationException("Stale record");
-            form.Search.Clear();form.Size=form.MinimumSize;Capture(form,"Small");
+            form.Search.Clear();form.Size=form.MinimumSize;CaptureWindow(form,"Small");
             form.Close();
         }finally{temp.Delete(true);}
     }

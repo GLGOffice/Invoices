@@ -148,7 +148,7 @@ internal sealed class RegisterForm : Form
             int select=0;
             foreach(var row in rows){
                 var b=row.Bill;
-                int i=Results.Rows.Add(b.Date.ToString("dd.MM.yyyy"),b.Number,b.Client.Name,b.Client.TaxId,b.Items.Count,row.Amount.ToString("N2"));
+                int i=Results.Rows.Add(b.Date.ToString("dd.MM.yyyy"),b.Number,b.Client.Name,b.Client.TaxId??"",b.Items.Count,row.Amount.ToString("N2"));
                 Results.Rows[i].Tag=row;
                 if(string.Equals(row.Path,preferred,StringComparison.OrdinalIgnoreCase))select=i;
             }
@@ -175,7 +175,7 @@ internal sealed class RegisterForm : Form
         amount.Text=row.Amount.ToString("N2")+" ₾  ";
         int first=-1;
         foreach(var line in b.Items){
-            int i=Lines.Rows.Add(line.Article,line.Name,line.Unit,line.Quantity.ToString("0.00##########################"),
+            int i=Lines.Rows.Add(line.Article??"",line.Name,line.Unit??"",line.Quantity.ToString("0.00##########################"),
                 line.UnitPrice.ToString("N2"),(line.Quantity*line.UnitPrice).ToString("N2"));
             if(RegisterPresenter.MatchesItem(line,Search.Text)){
                 if(first<0)first=i;

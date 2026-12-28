@@ -256,6 +256,12 @@ partial class MainForm
         warning.Visible=issues.Length>0;
         warning.Text=(valid?"ნაშთი":"შეცდომა")+" ("+issues.Length+")";
         warning.ToolTipText=string.Join(Environment.NewLine,issues.Select(r=>r.ErrorText).Distinct().Take(5));
+        foreach(DataGridViewRow line in grid.Rows){
+            var qty=line.Cells[3];
+            qty.ToolTipText=line.ErrorText;
+            qty.Style.BackColor=line.ErrorText.Length==0?Color.Empty:Classic.Match;
+            qty.Style.SelectionBackColor=line.ErrorText.Length==0||Classic.Contrast?Color.Empty:Color.FromArgb(159,67,4);
+        }
         amountStatus.Text = valid ? Money(amount) : "—";
         sum.Text = SumTitle + "                  " + amountStatus.Text;
     }

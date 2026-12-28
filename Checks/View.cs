@@ -13,6 +13,11 @@ sealed class TestView : IInvoiceView
     public InvoiceType Bill = new();
     public string Target = "";
     public string? LastError;
+    public string Folder="";
+    public void DirectoryPath(string path)=>Folder=path;
+    public PartyType CurrentClient()=>Bill.Client;
+    public RegisterPick? Choice;
+    public RegisterPick? Browse(RegisterPresenter model)=>Choice;
     public bool Dirty;
     public void Send(Command command) => Requested(command);
     public void Modify() => Changed();
