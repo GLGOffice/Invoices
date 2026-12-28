@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.0-beta.6
+
+- Press F8 to browse saved invoices or Ctrl+H for the current client's history. Search invoice numbers, client details and products. Filter by date, sort by column and inspect lines before opening.
+- Start a fresh draft from a previous sale. Check its number, prices, seller and bank details before saving under a new filename. Existing invoices still open read-only.
+- Use Ctrl+D to repeat selected rows. The product picker keeps checked rows across searches, including distinct variants with the same SKU.
+- Add classic menus, a document status band, visible stock warnings and a client picker with address and contact presets.
+- Include [Windows screenshots and matching PDF samples](https://github.com/GLGOffice/Invoices/blob/v1.0.0-beta.6/Screens.md). The invoice, client and price XML formats are unchanged.
+
 ## 1.0.0-beta.5
 
 - Retire the Android app and its build pipeline. The release now contains Windows builds and screenshots only.

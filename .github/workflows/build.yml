@@ -43,7 +43,7 @@ jobs:
           New-Item -Type Directory artifacts/dist | Out-Null
           Move-Item Invoices-*.png artifacts/dist/
           Move-Item Invoices-*.pdf artifacts/dist/
-          Copy-Item README.md,CHANGELOG.md artifacts/app/
+          Copy-Item README.md,CHANGELOG.md,Screens.md,Design.md artifacts/app/
           Copy-Item DRIVE.md,CREDITS.txt artifacts/app/
           Copy-Item Core/Assets/*license.txt artifacts/app/
           Compress-Archive artifacts/app/* "artifacts/dist/GLGOffice.Invoices-$v-win-x64.zip"

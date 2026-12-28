@@ -38,10 +38,20 @@ Stock checks use a cached quantity column (ნაშთი, ნაშთი ს�
 
 GLGOffice.Invoices.Pricing owns [Prices.v1.xsd](Storage.Xml/Prices.v1.xsd) and Prices.xml. Its V1 namespace is urn:glgoffice:invoices:prices:v1. The reader also accepts the earlier urn:glgoffice:clients:prices:v1. New writes use the new namespace. Upgrade both applications on all workstations before synchronizing. Back up both files first. The price editor is on the invoice toolbar. Price records use the client UUID, normalized product key and GEL. Saves merge by newest UTC timestamp and break ties by higher amount.
 
-### Screenshots
+### Finding and reusing invoices
 
-The Windows smoke tests capture synthetic examples during each build.
+**F8** lists the invoice XML files directly in the current workspace. For Google Drive this is the last synchronized mirror. Sync or change folders in the Drive window. Files opened elsewhere via Ctrl+O remain outside the register. The skipped-file link reports unreadable files. The status bar shows the sum of the filtered invoices, including VAT.
 
+**Ctrl+H** opens the same register for the invoice's client. Search by number, client, tax ID, filename, product or SKU. Tick either calendar to constrain the period. Click a heading to sort. Use **Ctrl+F** for search, **F6** to switch tables and **Esc** to return to your draft.
 
-![2019 Windows editor](https://github.com/GLGOffice/Invoices/releases/download/v1.0.0-beta.5/Invoices-2019.png)
-![Compact Windows editor](https://github.com/GLGOffice/Invoices/releases/download/v1.0.0-beta.5/Invoices-Compact.png)
+**Enter** opens a saved document read-only. **Ctrl+D** in the register starts a new invoice with today's date and an empty number. Check the copied seller, bank, client and historic prices. The first save needs an unused filename. In the editor, **Ctrl+D** duplicates the selected item rows. **F2** keeps checked products across searches. Use Space to check a product, then review only checked products before adding them. With no boxes checked, the picker uses the selected rows.
+
+### Windows previews
+
+[All 14 screens](Screens.md) · [Design research](Design.md) · [2019 PDF](https://github.com/GLGOffice/Invoices/releases/download/v1.0.0-beta.6/Invoices-2019.pdf) · [Compact PDF](https://github.com/GLGOffice/Invoices/releases/download/v1.0.0-beta.6/Invoices-Compact.pdf)
+
+These captures and PDFs use sample records. The Windows build tests the editor, register and pickers before publishing.
+
+![Invoice register](https://github.com/GLGOffice/Invoices/releases/download/v1.0.0-beta.6/Invoices-Register.png)
+
+![2019 editor](https://github.com/GLGOffice/Invoices/releases/download/v1.0.0-beta.6/Invoices-2019.png)

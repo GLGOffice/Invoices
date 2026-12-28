@@ -104,7 +104,7 @@ public static class Documents
         _ = bill.Items.Sum(i => i.UnitPrice * i.Quantity);
     }
 
-    public static void Write<T>(string file, T value)
+    public static void Write<T>(string file, T value, bool overwrite=true)
     {
         if (value is InvoiceType invoice)
             Check(invoice);
@@ -114,7 +114,7 @@ public static class Documents
             using (var stream = File.Create(tmp))
                 new XmlSerializer(typeof(T)).Serialize(stream, value);
             _ = Load<T>(tmp);
-            File.Move(tmp, file, true);
+            File.Move(tmp, file, overwrite);
         }
         finally
         {

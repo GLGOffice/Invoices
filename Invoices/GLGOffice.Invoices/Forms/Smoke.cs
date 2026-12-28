@@ -35,6 +35,14 @@ partial class MainForm
             using var image=new Bitmap(Width,Height);
             DrawToBitmap(image,new Rectangle(Point.Empty,Size));
             image.Save("Invoices-"+theme.Id+".png",System.Drawing.Imaging.ImageFormat.Png);
+            if(theme==InvoiceTheme.Classic)
+            {
+                workspace.AutoScrollPosition=new Point(0,sheet.Height);
+                CaptureWindow(this,"Payment");
+                if(sheet.Top+overlays["Note"].Bottom>workspace.ClientSize.Height)
+                    throw new InvalidOperationException("The payment note cannot be reached by scrolling");
+                workspace.AutoScrollPosition=Point.Empty;
+            }
             if(grid.Bounds.IntersectsWith(overlays["BankTitle"].Bounds))
                 throw new InvalidOperationException("Table overlaps payment block.");
         }
@@ -95,7 +103,13 @@ partial class MainForm
             picker.Show(this);Application.DoEvents();
             picker.Toggle(0);picker.Query.Text="002154";picker.Toggle(0);picker.Query.Clear();
             if(!picker.Choice.SequenceEqual(new[]{catalog[0],catalog[2]}))throw new InvalidOperationException("Product search lost the checked rows");
-            CaptureWindow(picker,"Products");picker.Close();
+            CaptureWindow(picker,"Products");
+            picker.OnlyMarked=true;
+            if(picker.Table.RowCount!=2)throw new InvalidOperationException("Checked set filter");
+            CaptureWindow(picker,"Marked");
+            picker.Toggle(0);
+            if(picker.Choice.Single()!=catalog[2]||picker.Table.RowCount!=1)throw new InvalidOperationException("Removing a checked row");
+            picker.Close();
         }
         using(var picker=new ProductPicker(catalog.Take(2),false)){
             picker.Show(this);Application.DoEvents();
@@ -119,6 +133,7 @@ partial class MainForm
         var temp=Directory.CreateTempSubdirectory("Invoices-");
         try{
             for(int i=0;i<17;i++)Documents.Write(Path.Combine(temp.FullName,"Invoice-"+(26027-i)+".xml"),Sample(i));
+            File.WriteAllText(Path.Combine(temp.FullName,"incomplete.xml"),"<invalid/>");
             using var form=new RegisterForm(new RegisterPresenter(temp.FullName,CurrentClient(),false,null));
             form.Show(this);
             for(int i=0;i<600&&!form.Ready;i++){Application.DoEvents();Thread.Sleep(10);}
@@ -133,7 +148,12 @@ partial class MainForm
             CaptureWindow(form,"Search");
             form.Search.Text="absent";
             if(form.Selected!=null||form.Lines.RowCount!=0)throw new InvalidOperationException("Stale record");
-            form.Search.Clear();form.Size=form.MinimumSize;CaptureWindow(form,"Small");
+            CaptureWindow(form,"Empty");
+            form.Search.Clear();
+            form.From.Value=Sample(4).Date;form.From.Checked=true;
+            form.Until.Value=Sample(1).Date;form.Until.Checked=true;
+            if(form.Results.RowCount!=4)throw new InvalidOperationException("Calendar interval");
+            form.Size=form.MinimumSize;CaptureWindow(form,"Small");
             form.Close();
         }finally{temp.Delete(true);}
     }

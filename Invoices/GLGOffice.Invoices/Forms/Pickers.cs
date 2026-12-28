@@ -70,6 +70,8 @@ internal sealed class ProductPicker:PickerWindow
     readonly bool multiple;
     readonly HashSet<int> marked=[];
     readonly CheckBox only=new(){Dock=DockStyle.Left,Width=228,Text="მხოლოდ მონიშნული"};
+    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
+    internal bool OnlyMarked { get=>only.Checked; set=>only.Checked=value; }
     internal Product[] Choice=>marked.Count>0?marked.Order().Select(i=>catalog[i]).ToArray():
         Table.SelectedRows.Cast<DataGridViewRow>().OrderBy(r=>r.Index).Select(r=>catalog[(int)r.Tag!]).ToArray();
     internal ProductPicker(IEnumerable<Product> products,bool many):
@@ -81,7 +83,7 @@ internal sealed class ProductPicker:PickerWindow
                 SortMode=DataGridViewColumnSortMode.NotSortable,Name="მონიშვნა"});
             BottomPane.Height=36;BottomPane.BackColor=Classic.Wash;BottomPane.Padding=new Padding(8,4,8,4);
             var clear=Classic.Button("მონიშვნის მოხსნა","Cancel",179);clear.Dock=DockStyle.Right;
-            clear.Click+=(_,_)=>{marked.Clear();only.Checked=false;Filter();};
+            clear.Click+=(_,_)=>{marked.Clear();if(OnlyMarked)OnlyMarked=false;else Filter();Table.ClearSelection();};
             only.CheckedChanged+=(_,_)=>Filter();
             BottomPane.Controls.AddRange([only,clear]);
             Table.CellClick+=(_,e)=>{if(e.RowIndex>=0&&e.ColumnIndex==0)Toggle(e.RowIndex);};
@@ -98,7 +100,8 @@ internal sealed class ProductPicker:PickerWindow
         var item=Table.Rows[row];int index=(int)item.Tag!;
         if(!marked.Add(index))marked.Remove(index);
         item.Cells[0].Value=marked.Contains(index);
-        if(only.Checked)Filter();else ChangeSelection();
+        if(OnlyMarked)Filter();else ChangeSelection();
+        if(marked.Count==0)Table.ClearSelection();
     }
     protected override void Populate(string term){
         for(int i=0;i<catalog.Length;i++){
@@ -117,7 +120,7 @@ internal sealed class ProductPicker:PickerWindow
     protected override void ChangeSelection(){
         int count=marked.Count>0?marked.Count:Table.SelectedRows.Count;
         only.Text=$"მხოლოდ მონიშნული ({marked.Count})";
-        Accept.Enabled=count>0;
+        Accept.Enabled=count>0;only.Enabled=marked.Count>0||OnlyMarked;
         Accept.Text=multiple?$"დამატება ({count})":"არჩევა";
         Info.Text=!multiple?"შეამოწმეთ დასახელება, ერთეული და წყარო":marked.Count==0?
             "Ctrl / Shift  •  რამდენიმე სტრიქონი      Space  •  მონიშვნა":"დაემატება მხოლოდ მონიშნული პროდუქცია";

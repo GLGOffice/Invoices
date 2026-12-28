@@ -97,7 +97,7 @@ public sealed class InvoicePresenter
             var matches=store.Stock.Matches(code);
             if(matches.Length==0)return null;
             if(matches.Length==1)return store.Priced(matches[0],view.CurrentClient());
-            return view.ChooseVariant(matches.Select(p=>store.Priced(p,view.CurrentClient())));
+            return view.ChooseVariant(store.PricedCatalog(matches,view.CurrentClient()));
         });
     }
 
@@ -260,7 +260,8 @@ public sealed class InvoicePresenter
                         if(string.Equals(target,filename,StringComparison.OrdinalIgnoreCase) && File.Exists(target)&&Workspace.Hash(File.ReadAllBytes(target))!=loadedHash)
                             throw new IOException("ფაილი შეიცვალა. შეინახეთ სხვა სახელით.");
                         if(copyDraft&&File.Exists(target))throw new IOException("ასლისთვის აირჩიეთ ახალი ფაილის სახელი.");
-                        documents.Save(target, bill);
+                        if(copyDraft)documents.Create(target,bill);
+                        else documents.Save(target,bill);
                         copyDraft=false;
                         loadedHash=Workspace.Hash(File.ReadAllBytes(target));
                         store.Remember(bill);
@@ -355,7 +356,7 @@ public sealed class InvoicePresenter
                     Run(Command.Source);
                 if (catalog.Count == 0)
                     return;
-                foreach (var p in view.Pick(catalog.Select(p=>store.Priced(p,view.CurrentClient()))))
+                foreach (var p in view.Pick(store.PricedCatalog(catalog,view.CurrentClient())))
                     items.Add(new() { Article = p.Code, Name = p.Name, Unit = p.Unit, UnitPrice = p.Price, Quantity = 1 });
             }
 

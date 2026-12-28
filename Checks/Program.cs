@@ -113,6 +113,8 @@ try
     Test(second.DirectoryData.Categories.Records.Single().Id==categoryId&&second.Book.Clients.Single().Party.Phone=="+995555123456","Shared categories and primary contacts");
     Test(File.Exists(two)&&second.Book.Clients.Count==1,"Fresh device download");
     Test(second.Priced(new Product("002","x","",55),copy.Client).Price==9.99m,"Customer SKU override");
+    var priced=second.PricedCatalog([new("002","x","",55),new("unsaved","y","",7),new("002","x","",40)],copy.Client);
+    Test(priced.Select(p=>p.Price).SequenceEqual(new decimal[]{9.99m,7m,9.99m}),"Catalog pricing preserves row order, overrides and fallback");
     Test(second.Priced(new Product("002","x","",55),new PartyType{Name="other"}).Price==55,"Customer isolation");
     Test((await second.Sync(remote,pr,default)).Count==0,"Idempotent second sync");
     var validSidecar=remote.Files["Clients.xml"];
@@ -222,6 +224,9 @@ try
         var another=Documents.Load<InvoiceType>(archive);
         another.Client.Name="Other client";another.Client.TaxId="000000001";another.Number="01002";
         another.Date=another.Date.AddDays(-1);
+        bool collision=false;
+        try{new XmlInvoices().Create(archive,another);}catch(IOException){collision=true;}
+        Test(collision&&File.ReadAllBytes(archive).SequenceEqual(sourceBytes),"Storage create refuses a colliding filename");
         Documents.Write(Path.Combine(view.Folder,"other.xml"),another);
         string malformed=Path.Combine(view.Folder,"damaged.xml");
         File.WriteAllText(malformed,"<invalid/>");

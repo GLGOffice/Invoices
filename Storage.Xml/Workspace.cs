@@ -99,11 +99,15 @@ public class Workspace(string home)
         try{File.WriteAllBytes(tmp,bytes);File.Move(tmp,target);}finally{File.Delete(tmp);}
         Remember(bill,File.GetLastWriteTimeUtc(source));
     }
-    public Product Priced(Product p,PartyType party)
+    public Product Priced(Product p,PartyType party)=>PricedCatalog([p],party).Single();
+    public IEnumerable<Product> PricedCatalog(IEnumerable<Product> catalog,PartyType party)
     {
-        var client=Book.Clients.FirstOrDefault(c=>ClientBook.Key(c.Party)==ClientBook.Key(party));
-        var price=client?.Prices.FirstOrDefault(x=>x.Key==Stock.PriceKey(p.Code,p.Name,p.Unit));
-        return price==null?p:p with{Price=price.Amount};
+        var key=ClientBook.Key(party);
+        var client=Book.Clients.FirstOrDefault(c=>ClientBook.Key(c.Party)==key);
+        if(client==null||client.Prices.Count==0)return catalog;
+        var prices=client.Prices.ToLookup(x=>x.Key,StringComparer.Ordinal);
+        return catalog.Select(p=>prices[Stock.PriceKey(p.Code,p.Name,p.Unit)].FirstOrDefault() is Price price?
+            p with{Price=price.Amount}:p);
     }
     public static string Hash(byte[] bytes)=>Convert.ToHexString(SHA256.HashData(bytes));
     public static bool Reserved(string name)=>name.Equals(DirectoryStore.CategoryFile,StringComparison.OrdinalIgnoreCase)||name.Equals("Clients.xml",StringComparison.OrdinalIgnoreCase)||name.Equals("Prices.xml",StringComparison.OrdinalIgnoreCase);

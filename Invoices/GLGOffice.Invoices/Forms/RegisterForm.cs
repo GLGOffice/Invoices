@@ -89,8 +89,8 @@ internal sealed class RegisterForm : Form
             BackColor=Color.Transparent,SizeMode=PictureBoxSizeMode.CenterImage}]);
         var split=new SplitContainer{Width=940,Height=450,Orientation=Orientation.Horizontal,SplitterDistance=242,
             SplitterWidth=5,Panel1MinSize=92,Panel2MinSize=116,Dock=DockStyle.Fill};
-        Columns(Results,["თარიღი","ნომერი","კლიენტი","ს/კ","სტრიქონი","ჯამი, ₾"],[15,13,32,15,11,15],4,true);
-        Columns(Lines,["არტიკული","დასახელება","ერთეული","რაოდენობა","ფასი, ₾","თანხა, ₾"],[15,33,12,13,13,14],3,false);
+        Columns(Results,["თარიღი","ნომერი","კლიენტი","ს/კ","სტრიქონი","ჯამი, ₾"],[15,12,30,15,13,15],4,true);
+        Columns(Lines,["არტიკული","დასახელება","ერთეული","რაოდენობა","ფასი, ₾","თანხა, ₾"],[15,30,13,15,13,14],3,false);
         split.Panel1.Controls.AddRange([Results,empty]);
         var preview=new InvoiceBand();
         amount.Dock=DockStyle.Right;amount.Width=175;amount.TextAlign=ContentAlignment.MiddleRight;
@@ -102,7 +102,7 @@ internal sealed class RegisterForm : Form
         close.Dock=copy.Dock=open.Dock=DockStyle.Right;
         tips.SetToolTip(copy,"ახალი ინვოისი იმავე ფასებით და ახალი თარიღით (Ctrl+D)");
         tips.SetToolTip(open,"მხოლოდ წაკითხვა (Enter)");
-        var shortcut=new Label{Text="Enter  •  გახსნა       Ctrl+D  •  ასლი       Ctrl+F  •  ძებნა",Dock=DockStyle.Fill,
+        var shortcut=new Label{Text="Enter  გახსნა     Ctrl+D  ასლი     Ctrl+F  ძებნა",Dock=DockStyle.Fill,
             ForeColor=Classic.Ink,AutoEllipsis=true,TextAlign=ContentAlignment.MiddleLeft};
         Panel Gap()=>new(){Width=6,Dock=DockStyle.Right};
         actions.Controls.AddRange([shortcut,open,Gap(),copy,Gap(),close]);
@@ -110,7 +110,7 @@ internal sealed class RegisterForm : Form
         status.Items.AddRange(new ToolStripItem[]{file,skipped,count,total});
         Controls.AddRange([split,controls,title,actions,status]);
         Results.Visible=false;open.Enabled=copy.Enabled=false;
-        Results.SelectionChanged+=(_,_)=>{if(!binding)Preview();};
+        Results.CurrentCellChanged+=(_,_)=>{if(!binding)Preview();};
         Results.ColumnHeaderMouseClick+=(_,e)=>{
             if(e.ColumnIndex<0)return;
             reverse=sort==e.ColumnIndex&&!reverse;sort=e.ColumnIndex;Filter();
@@ -124,7 +124,7 @@ internal sealed class RegisterForm : Form
             binding=true;Search.Clear();From.Checked=Until.Checked=Mine.Checked=false;binding=false;
             Filter();Search.Focus();
         };
-        skipped.Click+=(_,_)=>MessageBox.Show(this,string.Join(Environment.NewLine,data.Skipped.Take(12)),Text,MessageBoxButtons.OK,MessageBoxIcon.Warning);
+        skipped.Click+=(_,_)=>MessageBox.Show(this,string.Join(Environment.NewLine,data.Skipped.Take(12))+(data.Skipped.Count>12?$"\n… (+{data.Skipped.Count-12})":""),Text,MessageBoxButtons.OK,MessageBoxIcon.Warning);
         Shown+=async(_,_)=>{
             Search.Focus();
             var ct=cancelLoad.Token;
@@ -183,7 +183,7 @@ internal sealed class RegisterForm : Form
             }
         }
         Lines.ClearSelection();
-        if(first>=0)Lines.FirstDisplayedScrollingRowIndex=first;
+        if(first>=0&&first>=Lines.DisplayedRowCount(false))Lines.FirstDisplayedScrollingRowIndex=first;
     }
     void MoveBy(int delta){
         if(Selected==null)return;
