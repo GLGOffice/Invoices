@@ -52,6 +52,7 @@ partial class MainForm
         CaptureWindow(this,"Stock");
         StockChanged(new StockIndex([]));
         VerifyRegister();
+        VerifyPickers();
         Rows([],[]);
         var client=new Services.Customer{Party=new(){Name="Saved"},Addresses=[new(){City="A",Address="B"}],
             Contacts=[new(){Phone="001"}]};
@@ -80,6 +81,39 @@ partial class MainForm
         using var image=new Bitmap(form.Width,form.Height);
         form.DrawToBitmap(image,new Rectangle(Point.Empty,form.Size));
         image.Save("Invoices-"+key+".png",System.Drawing.Imaging.ImageFormat.Png);
+    }
+    void VerifyPickers()
+    {
+        Product[] catalog=[
+            new("212020","მეტალის ბურღი D2.0","ცალი",3.25m,1,"Imported  •  24"),
+            new("212020","ხის ბურღი D2.0","ცალი",2.85m,43,"Domestic  •  58"),
+            new("002154","ქანჩის გასაღები 14 მმ","ცალი",12.50m,7,"Imported  •  28"),
+            new("304012","საზომი ლენტი 5 მ","ცალი",7.80m,0,"Berdia  •  48"),
+            new("302081","საზომი ლენტი 10 მ","ცალი",13.20m,null,"SpareParts  •  18"),
+            new("002176","ქანჩის გასაღები 17 მმ","ცალი",15.00m,14,"Imported  •  29")];
+        using(var picker=new ProductPicker(catalog,true)){
+            picker.Show(this);Application.DoEvents();
+            picker.Toggle(0);picker.Query.Text="002154";picker.Toggle(0);picker.Query.Clear();
+            if(!picker.Choice.SequenceEqual(new[]{catalog[0],catalog[2]}))throw new InvalidOperationException("Product search lost the checked rows");
+            CaptureWindow(picker,"Products");picker.Close();
+        }
+        using(var picker=new ProductPicker(catalog.Take(2),false)){
+            picker.Show(this);Application.DoEvents();
+            picker.Table.CurrentCell=picker.Table.Rows[1].Cells[0];
+            if(picker.Choice.Single()!=catalog[1])throw new InvalidOperationException("Shared SKU lost identity");
+            CaptureWindow(picker,"Variants");picker.Close();
+        }
+        var clients=Enumerable.Range(0,4).Select(i=>new Customer{Party=Sample(i).Client,Prices=[new Price{Key="212020",Amount=3.25m}]}).ToList();
+        clients[0].Addresses.Add(new(){Label="საწყობი",Address="მაგალითის ქ. 15",City="ბათუმი"});
+        clients[0].Contacts.Add(new(){Label="ოფისი",Person="ნინო",Phone="+995 555 01 00 03",Email="office@example.org"});
+        using(var picker=new CustomerPicker(clients)){
+            picker.Show(this);Application.DoEvents();
+            picker.Addresses.SelectedIndex=picker.Contacts.SelectedIndex=1;
+            CaptureWindow(picker,"Clients");
+            picker.Query.Text="absent";
+            if(picker.Selected!=null||picker.Contacts.Items.Count>0)throw new InvalidOperationException("Empty client search");
+            picker.Close();
+        }
     }
     void VerifyRegister(){
         var temp=Directory.CreateTempSubdirectory("Invoices-");

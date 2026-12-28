@@ -334,67 +334,7 @@ partial class MainForm
     public Product[] Pick(IEnumerable<Product> catalog) => ChooseProducts(catalog,true);
     Product[] ChooseProducts(IEnumerable<Product> catalog,bool multiple)
     {
-        using var dlg = new Form
-        {
-            Text = "პროდუქციის არჩევა",
-            Size = new Size(830, 510),
-            StartPosition = FormStartPosition.CenterParent,
-            Font = Font
-        };
-        var query = new TextBox
-        {
-            Dock = DockStyle.Top,
-            PlaceholderText = "არტიკული ან დასახელება"
-        };
-        var list = new DataGridView
-        {
-            Dock = DockStyle.Fill,
-            ReadOnly = true,
-            AllowUserToAddRows = false,
-            MultiSelect = multiple,
-            AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill,
-            RowHeadersVisible = false,
-            SelectionMode = DataGridViewSelectionMode.FullRowSelect
-        };
-        Classic.StyleGrid(list);
-        var ok = new Button
-        {
-            Dock = DockStyle.Bottom,
-            Image = Icons.Get(Command.Add),
-            TextImageRelation = TextImageRelation.ImageBeforeText,
-            Height = 34,
-            DialogResult = DialogResult.OK
-        };
-        void Filter()
-        {
-            list.DataSource = catalog.Where(p => p.Code.Contains(query.Text, StringComparison.OrdinalIgnoreCase) || p.Name.Contains(query.Text, StringComparison.OrdinalIgnoreCase)).ToList();
-            for (int i = 0; i < 4; i++)
-                list.Columns[i].HeaderText = Headers[i == 3 ? 4 : i];
-            list.Columns[4].HeaderText="ნაშთი";
-            list.Columns[4].DefaultCellStyle.NullValue="—";
-            list.Columns[5].HeaderText="წყარო";
-            list.Columns[5].FillWeight=180;
-            list.Columns[1].FillWeight = 270;
-        }
-
-        list.SelectionChanged += (_, _) =>
-        {
-            ok.Enabled = list.SelectedRows.Count > 0;
-            ok.Text = !multiple?"არჩევა":$"დამატება ({list.SelectedRows.Count})   •   Ctrl / Shift";
-        };
-        query.TextChanged += (_, _) => Filter();
-        list.CellDoubleClick += (_, e) =>
-        {
-            if (e.RowIndex >= 0)
-                dlg.DialogResult = DialogResult.OK;
-        };
-        dlg.Controls.AddRange([list, query, ok]);
-        dlg.AcceptButton = ok;
-        dlg.Shown += (_, _) =>
-        {
-            Filter();
-            query.Focus();
-        };
-        return dlg.ShowDialog(this) != DialogResult.OK ? [] : list.SelectedRows.Cast<DataGridViewRow>().OrderBy(r => r.Index).Select(r => (Product)r.DataBoundItem!).ToArray();
+        using var picker=new ProductPicker(catalog,multiple);
+        return picker.ShowDialog(this)==DialogResult.OK?picker.Choice:[];
     }
 }

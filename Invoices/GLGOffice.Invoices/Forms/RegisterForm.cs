@@ -203,7 +203,7 @@ internal sealed class RegisterForm : Form
         return base.ProcessCmdKey(ref msg,key);
     }
     protected override void Dispose(bool disposing){
-        if(disposing){cancelLoad.Cancel();cancelLoad.Dispose();tips.Dispose();}
+        if(disposing&&!IsDisposed){cancelLoad.Cancel();cancelLoad.Dispose();tips.Dispose();}
         base.Dispose(disposing);
     }
 }
