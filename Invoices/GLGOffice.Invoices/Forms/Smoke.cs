@@ -101,6 +101,7 @@ partial class MainForm
         VerifyPickers();
         using(var picker=new RegistryDialog("დემო",key=>Icons.Get(key),Classic.AppIcon)){
             picker.Show(this);
+            Application.DoEvents();
             picker.Display(new([new("000000001","დემო მარკეტი","შპს","აქტიური"),
                 new("000000002","დემო ჯგუფი","სს","აქტიური")],1,2,false));
             Application.DoEvents();
@@ -108,6 +109,8 @@ partial class MainForm
             CaptureWindow(picker,"Registry");
             picker.Size=picker.MinimumSize;
             Application.DoEvents();CheckButtons(picker);
+            picker.UseSelection.PerformClick();
+            if(picker.Accepted?.TaxId!="000000001")throw new InvalidOperationException("Registry acceptance");
             picker.Close();
         }
         using(var guide=new KeyboardGuide())

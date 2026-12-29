@@ -12,16 +12,15 @@ internal sealed class RegistryDialog : Form
         HeaderStyle=ColumnHeaderStyle.Nonclickable,HideSelection=false,ShowItemToolTips=true,TabIndex=2,AccessibleName=Command};
     readonly Label info=new(){Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleLeft,UseMnemonic=false,AutoEllipsis=true};
     readonly Button find,previous,next,choose;
-    readonly Func<RegistrySearch> create;
     RegistrySearch? service;
     RegistryPage? results;
     CancellationTokenSource? pending;
+    internal Button UseSelection=>choose;
     internal RegistryEntity? Accepted { get; private set; }
     internal RegistryEntity? Selection=>rows.SelectedItems.Count==1?rows.SelectedItems[0].Tag as RegistryEntity:null;
 
-    internal RegistryDialog(string term,Func<string,Image> icon,Icon appIcon,Func<RegistrySearch>? factory=null)
+    internal RegistryDialog(string term,Func<string,Image> icon,Icon appIcon)
     {
-        create=factory??(()=>new RegistrySearch());
         Text=T("Public Registry of Georgia","საქართველოს საჯარო რეესტრი");
         Icon=appIcon;
         Font=Luna.Body;
@@ -80,7 +79,7 @@ internal sealed class RegistryDialog : Form
         rows.SelectedIndexChanged+=(_,_)=>choose.Enabled=pending==null&&Selection!=null;
         rows.ItemActivate+=(_,_)=>choose.PerformClick();
         choose.Click+=(_,_)=>{if(Selection is {} selected&&pending==null){Accepted=selected;DialogResult=DialogResult.OK;}};
-        Shown+=(_,_)=>{query.Focus();query.SelectAll();};
+        Shown+=(_,_)=>{if(results==null){query.Focus();query.SelectAll();}};
         FormClosing+=(_,_)=>pending?.Cancel();
         ResetResults();
     }
@@ -113,11 +112,11 @@ internal sealed class RegistryDialog : Form
         try{
             if(page==0){
                 service?.Dispose();
-                service=create();
+                service=new RegistrySearch();
             }
             var result=page==0?await service!.FindAsync(query.Text,cancel.Token):await service!.GoToAsync(page,cancel.Token);
             if(!cancel.IsCancellationRequested&&!IsDisposed)Display(result);
-        }catch(Exception ex) when(ex is HttpRequestException or InvalidDataException or OperationCanceledException or ArgumentException){
+        }catch(Exception ex) when(ex is HttpRequestException or InvalidDataException or OperationCanceledException or ArgumentException or InvalidOperationException){
             if(cancel.IsCancellationRequested||IsDisposed)return;
             info.Text=T("Search failed","ძიება ვერ მოხერხდა");
             MessageBox.Show(this,ex is ArgumentException or InvalidDataException?ex.Message:
@@ -153,6 +152,7 @@ internal sealed class RegistryDialog : Form
         if(rows.Items.Count>0){
             rows.Items[0].Selected=rows.Items[0].Focused=true;
             rows.Focus();
+            AcceptButton=choose;
         }else query.Focus();
     }
     protected override void Dispose(bool disposing)
