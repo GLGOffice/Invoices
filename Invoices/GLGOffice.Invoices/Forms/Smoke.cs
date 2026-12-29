@@ -101,6 +101,7 @@ partial class MainForm
 
     void CheckSheet()
     {
+        CheckTitle(caption);
         if(string.IsNullOrEmpty(modeBadge.AccessibleName)||modeBadge.Text!=modeBadge.AccessibleName||
             modeBadge.Bounds.IntersectsWith(caption.Bounds)||modeBadge.Bounds.IntersectsWith(history.Bounds)||
             (unlock.Visible&&modeBadge.Bounds.IntersectsWith(unlock.Bounds)))
@@ -207,11 +208,26 @@ partial class MainForm
                 new(){Article="002154",Name="ქანჩის გასაღები 14 მმ",Unit="ცალი",Quantity=i%5+1,UnitPrice=12.50m},
                 new(){Article="304012",Name="საზომი ლენტი 5 მ",Unit="ცალი",Quantity=3,UnitPrice=7.80m}]};
     }
+    // A label can shrink to its default bounds when its font changes during
+    // docking. A collision test alone cannot detect that lost space.
+    static void CheckTitle(Label title)
+    {
+        var header=title.Parent!;
+        int limit=header.Controls.Cast<Control>().Where(x=>x.Visible&&x.Dock==DockStyle.Right)
+            .Select(x=>x.Left).DefaultIfEmpty(header.ClientSize.Width-header.Padding.Right).Min();
+        if(title.Right!=limit||title.Height<title.Font.Height||title.Width<=0)
+            throw new InvalidOperationException($"Title does not fill its pane: {title.Bounds}, right edge {limit}");
+        var size=TextRenderer.MeasureText(title.Text,title.Font,Size.Empty,TextFormatFlags.SingleLine|TextFormatFlags.NoPrefix);
+        if(header.Width>=header.LogicalToDeviceUnits(800)&&size.Width>title.Width)
+            throw new InvalidOperationException($"Sample title clipped: {title.Text} needs {size.Width} of {title.Width}");
+    }
+
     static void CheckButtons(Control parent)
     {
         foreach(Control c in parent.Controls)
         {
             if(!c.Visible)continue;
+            if(parent is PaneHeader&&c is Label {Dock:DockStyle.Fill} title)CheckTitle(title);
             if(c is Button button)
             {
                 int label=TextRenderer.MeasureText(button.Text,button.Font,Size.Empty,

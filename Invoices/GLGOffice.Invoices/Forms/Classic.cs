@@ -73,7 +73,7 @@ partial class MainForm
     }
     void UpdateHeader(){
         caption.Text="№ "+(fields["Number"].Text.Length>0?fields["Number"].Text:"—")+
-            "     •     "+date.Value.ToString("dd.MM.yyyy")+"     "+fields["CName"].Text;
+            "   •   "+date.Value.ToString("dd.MM.yyyy")+"   •   "+fields["CName"].Text;
         if(protectedInvoice)modeBadge.Display("მხოლოდ კითხვა",Luna.Slate);
         else if(pending)modeBadge.Display("შესანახია",Luna.Amber);
         else if(activeFile==null)modeBadge.Display("ახალი",Luna.Blue);
@@ -132,7 +132,6 @@ partial class MainForm
         history.Click+=(_,_)=>Requested(Command.CustomerHistory);
         unlock.Click+=(_,_)=>Requested(Command.EditInvoice);
         hints.SetToolTip(history,"ამ კლიენტის ინვოისები  (Ctrl+H)");
-        caption.SizeChanged+=(_,_)=>caption.Font=caption.Width<LogicalToDeviceUnits(460)?Classic.Bold:PaneHeader.TitleFont;
         band.Controls.AddRange([caption,Classic.Symbol("File"),modeBadge,
             new Panel{Dock=DockStyle.Right,Width=6,BackColor=Color.Transparent},unlock,unlockGap,history]);
         Controls.Add(menu);Controls.Add(band);

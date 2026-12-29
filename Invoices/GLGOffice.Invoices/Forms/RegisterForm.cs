@@ -97,7 +97,6 @@ internal sealed class RegisterForm : Form
         var preview=new PaneHeader(secondary:true);
         amount.Dock=DockStyle.Right;amount.Width=175;amount.TextAlign=ContentAlignment.MiddleRight;
         preview.Controls.AddRange([details,Classic.Symbol("Items"),amount]);
-        details.SizeChanged+=(_,_)=>details.Font=details.Width<LogicalToDeviceUnits(540)?Classic.Bold:PaneHeader.TitleFont;
         split.Panel2.Controls.AddRange([Lines,preview]);
         var actions=new Panel{Dock=DockStyle.Bottom,Height=44,Padding=new Padding(7,7,7,6)};
         var close=Classic.Button("დახურვა","Cancel",115);
@@ -175,7 +174,7 @@ internal sealed class RegisterForm : Form
         if(row==null){file.Text=amount.Text="";details.Text="პროდუქცია";return;}
         var b=row.Bill;
         file.Text=row.FileName;
-        details.Text=$"№ {b.Number}    •    {b.Client.Name}    •    {b.Date:dd.MM.yyyy}";
+        details.Text=$"№ {b.Number}   •   {b.Client.Name}   •   {b.Date:dd.MM.yyyy}";
         amount.Text=row.Amount.ToString("N2")+" ₾  ";
         int first=-1;
         foreach(var line in b.Items){
