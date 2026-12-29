@@ -277,6 +277,7 @@ public partial class MainForm : Form, IInvoiceView
 
     protected override bool ProcessCmdKey(ref Message m, Keys keys)
     {
+        if(keys==(Keys.Alt|Keys.G)){FindRegisteredClient();return true;}
         if(keys==(Keys.Alt|Keys.L)){language.Open();return true;}
         if(keys==(Keys.Alt|Keys.R)&&rs.Enabled)
         {

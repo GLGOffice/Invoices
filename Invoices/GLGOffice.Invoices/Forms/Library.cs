@@ -41,6 +41,21 @@ partial class MainForm
         catch(Exception ex){if(!IsDisposed&&!cancel.IsCancellationRequested)Error(ex.Message);}
         finally{lookupRequest=null;if(!IsDisposed)UpdateLookupButton();}
     }
+    void FindRegisteredClient()
+    {
+        if(protectedInvoice||!rs.Enabled)return;
+        lookupRequest?.Cancel();
+        var original=CurrentClient();
+        using var picker=new RegistryDialog(string.IsNullOrWhiteSpace(original.Name)?original.TaxId??"":original.Name,
+            key=>Icons.Get(key),Classic.AppIcon);
+        if(picker.ShowDialog(this)!=DialogResult.OK||picker.Accepted is not {} result||protectedInvoice)return;
+        var before=fields["CTaxId"].Text.Trim();
+        if(before.Length>0&&before!=result.TaxId&&
+            !Confirm(L.English?"Replace the client name and ID? Verify the address, phone and prices before saving.":
+                "შეიცვალოს კლიენტის სახელი და ს/კ? შენახვამდე გადაამოწმეთ მისამართი, ტელეფონი და ფასები."))return;
+        fields["CTaxId"].Text=result.TaxId;
+        fields["CName"].Text=result.Name;
+    }
     string library="";
     Button serial=null!;
     public void Lock(bool value)

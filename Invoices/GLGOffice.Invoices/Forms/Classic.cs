@@ -113,6 +113,10 @@ partial class MainForm
         var invoiceMenu=(ToolStripMenuItem)menu.Items[1];
         var lookupItem=new ToolStripMenuItem(LookupLabel,lookupIcon,(_,_)=>ActivateLookup()){ShortcutKeyDisplayString="Alt+R"};
         invoiceMenu.DropDownItems.Insert(4,lookupItem);
+        var registry=new ToolStripMenuItem(RegistryDialog.Command,Icons.Get("World"),(_,_)=>FindRegisteredClient()){
+            ShortcutKeyDisplayString="Alt+G",ToolTipText=RegistryDialog.Hint};
+        invoiceMenu.DropDownItems.Insert(5,registry);
+        invoiceMenu.DropDownOpening+=(_,_)=>registry.Enabled=!protectedInvoice&&rs.Enabled;
         invoiceMenu.DropDownOpening+=(_,_)=>{
             lookupItem.Enabled=rs.Enabled;
             lookupItem.Text=rs.Text;

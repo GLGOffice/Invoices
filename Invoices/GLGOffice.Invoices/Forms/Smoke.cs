@@ -99,6 +99,17 @@ partial class MainForm
         StockChanged(new StockIndex([]));
         VerifyRegister();
         VerifyPickers();
+        using(var picker=new RegistryDialog("დემო",key=>Icons.Get(key),Classic.AppIcon)){
+            picker.Show(this);
+            picker.Display(new([new("000000001","დემო მარკეტი","შპს","აქტიური"),
+                new("000000002","დემო ჯგუფი","სს","აქტიური")],1,2,false));
+            Application.DoEvents();
+            if(picker.Selection?.TaxId!="000000001")throw new InvalidOperationException("Registry selection");
+            CaptureWindow(picker,"Registry");
+            picker.Size=picker.MinimumSize;
+            Application.DoEvents();CheckButtons(picker);
+            picker.Close();
+        }
         using(var guide=new KeyboardGuide())
         {
             guide.Show(this);CaptureWindow(guide,"Keyboard");

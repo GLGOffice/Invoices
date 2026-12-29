@@ -81,9 +81,9 @@ public partial class Client
         {
             Unique(group.Select(x=>x.Label));
             if(group.Any()&&group.Count(x=>x.IsPrimary)!=1)
-                throw new InvalidDataException("აირჩიეთ ერთი ძირითადი ჩანაწერი თითოეული ტიპისთვის.");
+                throw new InvalidDataException((System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName=="en" ? "Choose one primary entry for each type." : "აირჩიეთ ერთი ძირითადი ჩანაწერი თითოეული ტიპისთვის."));
         }
-        if(Emails.Any(e=>!ValidEmail(e.Value)))throw new InvalidDataException("არასწორი ელფოსტა");
+        if(Emails.Any(e=>!ValidEmail(e.Value)))throw new InvalidDataException((System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName=="en" ? "Invalid email address" : "არასწორი ელფოსტა"));
         if(Phones.Any(p=>!System.Text.RegularExpressions.Regex.IsMatch(p.Value,@"\A\+[1-9][0-9]{5,14}\z")))
             throw new InvalidDataException("Expected E.164 phone.");
         if(Locations.Any(x=>x.Latitude.HasValue!=x.Longitude.HasValue||x.Latitude is < -90 or > 90||x.Longitude is < -180 or > 180))

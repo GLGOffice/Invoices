@@ -6,7 +6,7 @@ internal sealed class KeyboardGuide : Form
     {
         Text=L.GLGOfficeHelp;Icon=Classic.AppIcon;
         Font=Luna.Body;AutoScaleDimensions=new SizeF(96,96);AutoScaleMode=AutoScaleMode.Dpi;
-        ClientSize=new Size(662,657);MinimumSize=new Size(580,380);BackColor=Classic.Panel;
+        ClientSize=new Size(662,681);MinimumSize=new Size(580,380);BackColor=Classic.Panel;
         StartPosition=FormStartPosition.CenterParent;MinimizeBox=false;ShowInTaskbar=false;
         var header=new PaneHeader();
         header.Controls.AddRange([PaneHeader.Title(L.WorkingWithInvoices),Classic.Symbol("Keyboard")]);
@@ -30,6 +30,7 @@ internal sealed class KeyboardGuide : Form
         Key("Register","F8",L.InvoiceRegister);
         Key("Time","Ctrl+H",L.ClientHistory);
         Key("Client","F3",L.ChooseClient);
+        Key("World","Alt+G",RegistryDialog.Hint);
         Key("Find","Alt+R",L.FindANameOnRSGeOrLabel);
         Key("Bank","F4",L.ClientPrices);
         Key("Pick","F2",L.ChooseProducts);
