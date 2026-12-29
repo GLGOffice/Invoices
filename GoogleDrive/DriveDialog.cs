@@ -143,7 +143,7 @@ internal sealed class DriveDialog:Form
         if(files.Count==0){report.Text=(English ? "No XML or Excel files found" : "XML / Excel • ვერ მოიძებნა");return;}
         using var dlg=new Form{Text="Google Drive • "+folder.Item.Name,ClientSize=new(640,410),StartPosition=FormStartPosition.CenterParent};
         var list=new ListBox{Dock=DockStyle.Fill,HorizontalScrollbar=true,AccessibleName=(English ? "Drive files" : "Drive ფაილები")};
-        var query=new TextBox{Dock=DockStyle.Top,AccessibleName=English?"Search Drive":"ძიება Drive-ში",PlaceholderText=(English ? "Search Google Drive" : "ძებნა Google Drive-ში"),AccessibleName=(English ? "Find file" : "ფაილის ძებნა")};
+        var query=new TextBox{Dock=DockStyle.Top,PlaceholderText=(English ? "Search Google Drive" : "ძებნა Google Drive-ში"),AccessibleName=(English ? "Find file" : "ფაილის ძებნა")};
         var ok=new Button{Text=(English ? "Open" : "გახსნა"),Dock=DockStyle.Bottom,Height=34,DialogResult=DialogResult.OK};
         dlg.Controls.AddRange([list,query,ok]);dlg.AcceptButton=ok;
         void Filter()=>list.DataSource=files.Where(x=>x.Item.Name.Contains(query.Text,StringComparison.OrdinalIgnoreCase)).ToList();

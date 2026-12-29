@@ -348,7 +348,7 @@ partial class MainForm
         bool shown=false;
         try{
             BeginInvoke(new Action(()=>{
-                var dialog=OwnedForms.Single(f=>f.Visible);
+                var dialog=Application.OpenForms.Cast<Form>().Single(f=>f.Visible&&f.Text=="GLGOffice • Google Drive");
                 try{
                     shown=true;
                     var commands=dialog.Controls.OfType<TableLayoutPanel>().Single().Controls.OfType<ToolStrip>().First(c=>c is not StatusStrip);
