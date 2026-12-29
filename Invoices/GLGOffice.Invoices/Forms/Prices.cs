@@ -17,8 +17,8 @@ partial class MainForm
         var dialog=new Form{Text="GLGOffice  —  კლიენტის ფასები",Icon=Classic.AppIcon,Font=Classic.Body,
             AutoScaleDimensions=new SizeF(96,96),AutoScaleMode=AutoScaleMode.Dpi,BackColor=Classic.Panel,
             ClientSize=new(724,416),MinimumSize=new(594,330),ShowInTaskbar=false,MinimizeBox=false,StartPosition=FormStartPosition.CenterParent};
-        var header=new InvoiceBand();
-        var title=Classic.Title("კლიენტის ფასები");
+        var header=new PaneHeader();
+        var title=PaneHeader.Title("კლიენტის ფასები");
         header.Controls.AddRange([title,Classic.Symbol("Bank")]);
         var line=new Panel{Dock=DockStyle.Top,Height=41,Padding=new Padding(8,8,8,5),BackColor=Classic.Wash};
         var select=new ComboBox{Dock=DockStyle.Fill,AccessibleName="კლიენტი",DropDownStyle=ComboBoxStyle.DropDownList,

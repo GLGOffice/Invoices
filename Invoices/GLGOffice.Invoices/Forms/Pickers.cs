@@ -9,7 +9,7 @@ internal abstract class PickerWindow:Form
     internal readonly DataGridView Table=new(){Dock=DockStyle.Fill,AutoSizeColumnsMode=DataGridViewAutoSizeColumnsMode.Fill,
         RowHeadersVisible=false,AllowUserToAddRows=false,AllowUserToDeleteRows=false,AllowUserToResizeRows=false,
         SelectionMode=DataGridViewSelectionMode.FullRowSelect,MultiSelect=false,ReadOnly=true};
-    protected readonly Label Title=Classic.Title("");
+    protected readonly Label Title=PaneHeader.Title("");
     protected readonly Panel BottomPane=new(){Dock=DockStyle.Bottom,Height=0};
     protected readonly Button Accept=Classic.Button("არჩევა","OK",153);
     protected readonly Label Info=new(){Dock=DockStyle.Fill,AutoEllipsis=true,ForeColor=Classic.Ink,TextAlign=ContentAlignment.MiddleLeft};
@@ -20,7 +20,7 @@ internal abstract class PickerWindow:Form
         AutoScaleDimensions=new SizeF(96,96);AutoScaleMode=AutoScaleMode.Dpi;BackColor=Classic.Panel;
         ClientSize=new(872,466);MinimumSize=new(705,383);ShowInTaskbar=false;MinimizeBox=false;
         Classic.StyleGrid(Table);Table.AccessibleName=title;
-        var band=new InvoiceBand();
+        var band=new PaneHeader();
         band.Controls.AddRange([Title,Classic.Symbol(icon)]);
         Query.PlaceholderText=hint;Query.AccessibleDescription=hint;
         var filter=new Panel{Dock=DockStyle.Top,BackColor=Classic.Wash,Height=38,Padding=new Padding(7,7,7,6)};

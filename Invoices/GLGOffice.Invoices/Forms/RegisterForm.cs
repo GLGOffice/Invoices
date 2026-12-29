@@ -16,9 +16,9 @@ internal sealed class RegisterForm : Form
 {
     readonly RegisterPresenter model;
     readonly CancellationTokenSource cancelLoad=new();
-    readonly Label heading=Classic.Title("ინვოისების ჟურნალი");
-    readonly Label details=Classic.Title("");
-    readonly Label amount=Classic.Title("");
+    readonly Label heading=PaneHeader.Title("ინვოისების ჟურნალი");
+    readonly Label details=PaneHeader.Title("");
+    readonly Label amount=PaneHeader.Title("");
     internal readonly TextBox Search=new(){Dock=DockStyle.Fill,PlaceholderText="ნომერი, კლიენტი, ს/კ, არტიკული ან პროდუქტი…",AccessibleName="ინვოისის ძებნა"};
     internal readonly CheckBox Mine=new(){Text="ეს კლიენტი",Dock=DockStyle.Left,Width=128,AutoEllipsis=true};
     internal readonly DateTimePicker From=Calendar("საწყისი თარიღი"),Until=Calendar("ბოლო თარიღი");
@@ -86,7 +86,7 @@ internal sealed class RegisterForm : Form
         searchRow.TabIndex=0;options.TabIndex=1;
         Mine.TabIndex=0;From.TabIndex=1;Until.TabIndex=2;prev.TabIndex=3;next.TabIndex=4;
         controls.Controls.AddRange([options,searchRow]);
-        var title=new InvoiceBand();
+        var title=new PaneHeader();
         title.Controls.AddRange([heading,new PictureBox{Image=Icons.Get("History"),Dock=DockStyle.Left,Width=27,
             BackColor=Color.Transparent,SizeMode=PictureBoxSizeMode.CenterImage}]);
         var split=new SplitContainer{Width=940,Height=450,Orientation=Orientation.Horizontal,SplitterDistance=242,
@@ -94,10 +94,10 @@ internal sealed class RegisterForm : Form
         Columns(Results,["თარიღი","ნომერი","კლიენტი","ს/კ","სტრიქონი","ჯამი, ₾"],[15,12,30,15,13,15],4,true);
         Columns(Lines,["არტიკული","დასახელება","ერთეული","რაოდენობა","ფასი, ₾","თანხა, ₾"],[15,30,13,15,13,14],3,false);
         split.Panel1.Controls.AddRange([Results,empty]);
-        var preview=new InvoiceBand();
+        var preview=new PaneHeader(secondary:true);
         amount.Dock=DockStyle.Right;amount.Width=175;amount.TextAlign=ContentAlignment.MiddleRight;
         preview.Controls.AddRange([details,Classic.Symbol("Items"),amount]);
-        details.SizeChanged+=(_,_)=>details.Font=details.Width<LogicalToDeviceUnits(540)?Classic.Bold:Luna.Heading;
+        details.SizeChanged+=(_,_)=>details.Font=details.Width<LogicalToDeviceUnits(540)?Classic.Bold:PaneHeader.TitleFont;
         split.Panel2.Controls.AddRange([Lines,preview]);
         var actions=new Panel{Dock=DockStyle.Bottom,Height=44,Padding=new Padding(7,7,7,6)};
         var close=Classic.Button("დახურვა","Cancel",115);

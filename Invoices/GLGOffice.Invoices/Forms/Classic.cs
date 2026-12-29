@@ -30,9 +30,6 @@ internal static class Classic
     }
     internal static PictureBox Symbol(string key)=>new(){Image=Icons.Get(key),Width=26,Dock=DockStyle.Left,
         BackColor=Color.Transparent,SizeMode=PictureBoxSizeMode.CenterImage};
-    internal static Label Title(string text)=>new(){Text=text,Dock=DockStyle.Fill,AutoEllipsis=true,
-        BackColor=Color.Transparent,ForeColor=Contrast?SystemColors.ActiveCaptionText:Color.White,
-        Font=Luna.Heading,TextAlign=ContentAlignment.MiddleLeft,UseMnemonic=false};
     internal static Button Button(string text,string key,int width)=>new RaisedButton{
         Text=text,Image=Icons.Get(key),TextImageRelation=TextImageRelation.ImageBeforeText,
         Width=width,Height=29,Font=Body,AccessibleName=text,UseVisualStyleBackColor=true};
@@ -58,21 +55,9 @@ internal static class Classic
         };
     }
 }
-internal sealed class InvoiceBand:Panel
-{
-    internal InvoiceBand(){
-        Dock=DockStyle.Top;Height=35;DoubleBuffered=true;ResizeRedraw=true;BackColor=SystemColors.ActiveCaption;
-        Padding=new Padding(7,3,6,4);
-    }
-    protected override void OnPaintBackground(PaintEventArgs e){
-        if(Classic.Contrast)base.OnPaintBackground(e);
-        else Luna.Band(e.Graphics,ClientRectangle);
-    }
-}
-
 partial class MainForm
 {
-    readonly Label caption=Classic.Title("");
+    readonly Label caption=PaneHeader.Title("");
     readonly RecordState modeBadge=new();
     readonly Panel unlockGap=new(){Dock=DockStyle.Right,Width=6,BackColor=Color.Transparent};
     readonly Button unlock=Classic.Button("რედაქტირება","Edit",145);
@@ -142,12 +127,12 @@ partial class MainForm
         help.DropDownItems.Add(new ToolStripSeparator());
         help.DropDownItems.Add(about);
         menu.Items.Add(help);
-        var band=new InvoiceBand();
+        var band=new PaneHeader();
         history.Dock=unlock.Dock=DockStyle.Right;
         history.Click+=(_,_)=>Requested(Command.CustomerHistory);
         unlock.Click+=(_,_)=>Requested(Command.EditInvoice);
         hints.SetToolTip(history,"ამ კლიენტის ინვოისები  (Ctrl+H)");
-        caption.SizeChanged+=(_,_)=>caption.Font=caption.Width<LogicalToDeviceUnits(460)?Classic.Bold:Luna.Heading;
+        caption.SizeChanged+=(_,_)=>caption.Font=caption.Width<LogicalToDeviceUnits(460)?Classic.Bold:PaneHeader.TitleFont;
         band.Controls.AddRange([caption,Classic.Symbol("File"),modeBadge,
             new Panel{Dock=DockStyle.Right,Width=6,BackColor=Color.Transparent},unlock,unlockGap,history]);
         Controls.Add(menu);Controls.Add(band);

@@ -6,10 +6,10 @@ internal sealed class KeyboardGuide : Form
     {
         Text="GLGOffice  —  დახმარება";Icon=Classic.AppIcon;
         Font=Luna.Body;AutoScaleDimensions=new SizeF(96,96);AutoScaleMode=AutoScaleMode.Dpi;
-        ClientSize=new Size(662,607);MinimumSize=new Size(580,380);BackColor=Classic.Panel;
+        ClientSize=new Size(662,629);MinimumSize=new Size(580,380);BackColor=Classic.Panel;
         StartPosition=FormStartPosition.CenterParent;MinimizeBox=false;ShowInTaskbar=false;
-        var header=new InvoiceBand();
-        header.Controls.AddRange([Classic.Title("მუშაობა ინვოისებთან"),Classic.Symbol("History")]);
+        var header=new PaneHeader();
+        header.Controls.AddRange([PaneHeader.Title("მუშაობა ინვოისებთან"),Classic.Symbol("History")]);
         var note=new Label{Dock=DockStyle.Top,Height=57,Padding=new Padding(10,2,9,2),
             ForeColor=Classic.Ink,BackColor=Classic.Wash,TextAlign=ContentAlignment.MiddleLeft,
             Text="შენახული ინვოისი იხსნება მხოლოდ წასაკითხად. მის შესაცვლელად აირჩიეთ „რედაქტირება“. ახალი ასლისთვის გახსენით ჟურნალი და დააჭირეთ Ctrl+D-ს."};

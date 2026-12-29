@@ -89,19 +89,39 @@ internal static partial class Luna
         public override Color ButtonSelectedGradientEnd=>Color.FromArgb(255,210,128);
         public override Color ButtonSelectedBorder=>Color.FromArgb(195,139,53);
     }
+}
 
+// Pane headings sit below the window title. Keep selection, keyboard focus
+// and status colors on the rows, commands and record indicators themselves.
+internal sealed class PaneHeader : Panel
+{
+    internal static readonly Font TitleFont=new("Segoe UI",11.25f,FontStyle.Bold);
+    internal static Label Title(string text)=>new(){
+        Text=text,UseMnemonic=false,Dock=DockStyle.Fill,AutoEllipsis=true,
+        BackColor=Color.Transparent,ForeColor=Luna.Ink,Font=TitleFont,TextAlign=ContentAlignment.MiddleLeft
+    };
 
-    internal static void Band(Graphics g,Rectangle r,bool dark=true)
+    readonly bool secondary;
+    internal PaneHeader(bool secondary=false)
     {
-        if(dark)Luna.Shine(g,r,Color.FromArgb(84,152,222),Color.FromArgb(45,108,186),
-            Color.FromArgb(22,83,167),Color.FromArgb(43,111,190));
-        else Luna.Shine(g,r,Color.White,Color.FromArgb(232,243,255),
-            Color.FromArgb(217,234,255),Color.FromArgb(203,223,249));
-        using var rule=new Pen(dark?Color.FromArgb(28,68,116):Edge);
-        g.DrawLine(rule,0,r.Height-1,r.Width,r.Height-1);
-        g.DrawLine(SystemPens.ControlLightLight,0,0,r.Width,0);
+        this.secondary=secondary;
+        Dock=DockStyle.Top;Height=32;Padding=new Padding(6,3,6,3);
+        DoubleBuffered=true;ResizeRedraw=true;
+        BackColor=SystemColors.Window;ForeColor=Luna.Ink;
     }
-
+    protected override void OnPaintBackground(PaintEventArgs e)
+    {
+        var r=ClientRectangle;
+        if(Luna.Contrast||r.Width<2||r.Height<3){base.OnPaintBackground(e);return;}
+        var top=secondary?Color.FromArgb(248,252,255):Color.FromArgb(232,242,255);
+        var bottom=secondary?Color.FromArgb(218,233,251):Color.FromArgb(183,211,245);
+        using var fill=new LinearGradientBrush(r,top,bottom,LinearGradientMode.Vertical);
+        using var edge=new Pen(Luna.Edge);
+        var g=e.Graphics;
+        g.FillRectangle(fill,r);
+        g.DrawLine(Pens.White,0,0,r.Right-1,0);
+        g.DrawLine(edge,0,r.Bottom-1,r.Right-1,r.Bottom-1);
+    }
 }
 
 internal sealed class ClassicRenderer(ProfessionalColorTable colors):ToolStripProfessionalRenderer(colors)
