@@ -8,3 +8,5 @@ Cloud duplicates Drive, EditInvoice duplicates Edit and Clients duplicates Clien
 PDFsharp 6.2.2 (MIT) https://www.pdfsharp.net/
 Google APIs Client Library for .NET (Apache 2.0) https://github.com/googleapis/google-api-dotnet-client
 DejaVu Sans and Noto Sans. Font licenses are included alongside this file.
+Html Agility Pack (MIT) https://github.com/zzzprojects/html-agility-pack
+Registry search uses the public search form at https://enreg.reestri.gov.ge/main.php?m=new_index

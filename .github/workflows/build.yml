@@ -13,8 +13,8 @@ jobs:
     outputs:
       version: ${{ steps.version.outputs.version }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-dotnet@v6.1.0
         with:
           dotnet-version: '10.0.x'
       - id: version
@@ -57,13 +57,13 @@ jobs:
           Compress-Archive artifacts/app/* "artifacts/dist/GLGOffice.Invoices-$v-win-x64.zip"
           Get-ChildItem artifacts/dist -File | ForEach-Object { "$((Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower())  $($_.Name)" } | Set-Content -Encoding ascii artifacts/SHA256SUMS
           Move-Item artifacts/SHA256SUMS artifacts/dist/
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7.0.2
         with:
           name: Invoices-screens
           path: artifacts/screens/
           retention-days: 7
           if-no-files-found: error
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7.0.2
         with:
           name: Invoices-${{ steps.version.outputs.version }}-win-x64
           path: artifacts/dist/*
@@ -76,8 +76,8 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/download-artifact@v8.0.2
         with:
           name: Invoices-${{ needs.build.outputs.version }}-win-x64
           path: dist

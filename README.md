@@ -2,6 +2,10 @@
 
 Download a Windows x64 release and extract it. Run GLGOffice.Invoices.exe with the .NET 10 Desktop Runtime. A local workspace works offline. No Google credentials, customer records or bank account details ship with the public build.
 
+Press **F1** for the keyboard guide. The header shows the current number, date, client and editing state. You can always read the state in text beside the colored dot.
+
+Use the globe menu or **Alt+L** to switch between **ქართული** and **English**. Georgian is the default. Each application remembers its own preference on this computer. Switching languages preserves the current draft, including unsaved fields. User data and XML values stay as entered. Windows supplies the language of system dialogs. The printed invoice and PDFs keep the selected theme’s original text and layout.
+
 ## Create an invoice
 
 1. Fill in the seller and bank details. Use the seller profile action to reuse the values for new invoices. Your existing local Profile.xml takes precedence over the generic public defaults.
@@ -26,7 +30,9 @@ Use Conventional Commits. Set Version in Directory.Build.props with a matching c
 
 ### Client details
 
-Use Clients beta.4 or later to manage address and contact presets in the same directory. Choose a client and select the delivery address and contact. City, address and phone are copied into the invoice. The V1 invoice has no contact person or email field. Manual edits remain available after selection. Existing directory records are matched by tax ID or, if absent, name. Changing that identity can create a new client when saving.
+Use the current Clients app to manage address and contact presets in the same directory. Choose a client and select the delivery address and contact. City, address and phone are copied into the invoice. The V1 invoice has no contact person or email field. Manual edits remain available after selection. Existing directory records are matched by tax ID or, if absent, name. Changing that identity can create a new client when saving.
+
+Use **Invoice → Search registry** or **Alt+G** in an editable invoice. Search the [Georgian public registry](https://enreg.reestri.gov.ge/main.php?m=new_index) by registered name or complete ID. Review the legal form and status. Select a row and press **Enter** to fill the client name and tax ID. Review the delivery details and prices if changing clients. Existing invoices require explicit unlocking first. Use **F3** for your saved directory.
 
 **სახელის ძიება RS.ge-ზე** (Find name on RS.ge) sends the client's 9- or 11-digit tax ID to the Revenue Service. Press **Alt+R** or Tab from the tax ID to the lookup button and press Space. Choose **ძიების გაუქმება** (Cancel search) or press **Alt+R** again to cancel. A successful lookup offers a name for confirmation. It does not verify the invoice or update the client directory. You can also find this command in the invoice menu.
 
@@ -50,12 +56,8 @@ GLGOffice.Invoices.Pricing owns [Prices.v1.xsd](Storage.Xml/Prices.v1.xsd) and P
 
 **Enter** opens a saved document read-only. **Ctrl+D** in the register starts a new invoice with today's date and an empty number. Check the copied seller, bank, client and historic prices. The first save needs an unused filename. In the editor, **Ctrl+D** duplicates the selected item rows. **F2** keeps checked products across searches. Use Space to check a product, then review only checked products before adding them. With no boxes checked, the picker uses the selected rows.
 
-### Windows previews
+### Windows checks
 
-[All 20 screens](Screens.md) · [Design research](Design.md) · [2019 PDF](https://github.com/GLGOffice/Invoices/releases/download/v1.0.0-beta.7/Invoices-2019.pdf) · [Compact PDF](https://github.com/GLGOffice/Invoices/releases/download/v1.0.0-beta.7/Invoices-Compact.pdf)
+The [Windows workflow](https://github.com/GLGOffice/Invoices/actions/workflows/build.yml) checks both languages and invoice themes before publishing. **Invoices-screens** is a separate seven-day build artifact containing `ka` and `en` captures of fictional data. The generated PDF proofs stay on the build runner. Releases contain the Windows package and its checksums.
 
-These captures and PDFs use sample records. The Windows build tests the editor, register and pickers before publishing.
-
-![Invoice register](https://github.com/GLGOffice/Invoices/releases/download/v1.0.0-beta.7/Invoices-Register.png)
-
-![2019 editor](https://github.com/GLGOffice/Invoices/releases/download/v1.0.0-beta.7/Invoices-2019.png)
+See the [desktop design notes](Design.md) for the toolbar and register layout.
