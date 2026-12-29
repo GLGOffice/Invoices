@@ -28,7 +28,7 @@ internal sealed class RegisterForm : Form
     readonly Button reset=Classic.Button("გასუფთავება","Cancel",133);
     readonly ToolStripStatusLabel total=new(){Image=Icons.Get("Bank")};
     readonly ToolStripStatusLabel count=new(){Image=Icons.Get("History")};
-    readonly ToolStripStatusLabel file=new(){Spring=true,TextAlign=ContentAlignment.MiddleLeft,Image=Icons.Get("File")};
+    readonly ToolStripStatusLabel file=new(){Spring=true,ImageAlign=ContentAlignment.MiddleLeft,Padding=new Padding(6,2,4,2),TextAlign=ContentAlignment.MiddleLeft,Image=Icons.Get("File")};
     readonly ToolStripStatusLabel skipped=new(){IsLink=true,Visible=false};
     readonly Label empty=new(){Dock=DockStyle.Fill,Text="იტვირთება…",TextAlign=ContentAlignment.MiddleCenter,Font=Classic.Bold,
         ForeColor=Classic.Ink,BackColor=SystemColors.Window};
@@ -61,7 +61,7 @@ internal sealed class RegisterForm : Form
     }
     internal RegisterForm(RegisterPresenter presenter)
     {
-        model=presenter;Text="GLGOffice  —  ინვოისების ჟურნალი";StartPosition=FormStartPosition.CenterParent;
+        Icon=Classic.AppIcon;model=presenter;Text="GLGOffice  —  ინვოისების ჟურნალი";StartPosition=FormStartPosition.CenterParent;
         AutoScaleDimensions=new SizeF(96,96);AutoScaleMode=AutoScaleMode.Dpi;
         Font=Classic.Body;ClientSize=new Size(940,617);MinimumSize=new Size(754,531);
         BackColor=Classic.Panel;ShowInTaskbar=false;MinimizeBox=false;
@@ -96,7 +96,8 @@ internal sealed class RegisterForm : Form
         split.Panel1.Controls.AddRange([Results,empty]);
         var preview=new InvoiceBand();
         amount.Dock=DockStyle.Right;amount.Width=175;amount.TextAlign=ContentAlignment.MiddleRight;
-        preview.Controls.AddRange([details,amount]);
+        preview.Controls.AddRange([details,Classic.Symbol("Items"),amount]);
+        details.SizeChanged+=(_,_)=>details.Font=details.Width<LogicalToDeviceUnits(540)?Classic.Bold:Luna.Heading;
         split.Panel2.Controls.AddRange([Lines,preview]);
         var actions=new Panel{Dock=DockStyle.Bottom,Height=44,Padding=new Padding(7,7,7,6)};
         var close=Classic.Button("დახურვა","Cancel",115);

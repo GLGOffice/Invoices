@@ -16,13 +16,13 @@ internal abstract class PickerWindow:Form
     protected bool binding;
     protected PickerWindow(string title,string hint,string icon)
     {
-        Text="GLGOffice  —  "+title;Font=Classic.Body;StartPosition=FormStartPosition.CenterParent;
+        Icon=Classic.AppIcon;Text="GLGOffice  —  "+title;Font=Classic.Body;StartPosition=FormStartPosition.CenterParent;
         AutoScaleDimensions=new SizeF(96,96);AutoScaleMode=AutoScaleMode.Dpi;BackColor=Classic.Panel;
         ClientSize=new(872,466);MinimumSize=new(705,383);ShowInTaskbar=false;MinimizeBox=false;
         Classic.StyleGrid(Table);Table.AccessibleName=title;
         var band=new InvoiceBand();
-        band.Controls.AddRange([Title,new PictureBox{Width=26,Dock=DockStyle.Left,BackColor=Color.Transparent,Image=Icons.Get(icon),SizeMode=PictureBoxSizeMode.CenterImage}]);
-        Query.PlaceholderText=hint;
+        band.Controls.AddRange([Title,Classic.Symbol(icon)]);
+        Query.PlaceholderText=hint;Query.AccessibleDescription=hint;
         var filter=new Panel{Dock=DockStyle.Top,BackColor=Classic.Wash,Height=38,Padding=new Padding(7,7,7,6)};
         var reset=Classic.Button("გასუფთავება","Cancel",130);reset.Dock=DockStyle.Right;
         reset.Click+=(_,_)=>{Query.Clear();Query.Focus();};

@@ -63,6 +63,31 @@ partial class MainForm
         StockChanged(new StockIndex([]));
         VerifyRegister();
         VerifyPickers();
+        using(var guide=new KeyboardGuide())
+        {
+            guide.Show(this);CaptureWindow(guide,"Keyboard");
+            var help=guide.Controls.OfType<DataGridView>().Single();
+            if(help.DisplayedRowCount(false)<help.RowCount)throw new InvalidOperationException("Keyboard guide is clipped");
+            guide.Close();
+        }
+        var prices=new Pricing.InvoiceDirectory();
+        var owner=Guid.NewGuid();
+        prices.Clients.Records.Add(new(){Id=owner,Name=example.Client.Name,TaxId=example.Client.TaxId});
+        foreach(var item in example.Items)prices.Prices.Records.Add(new(){ClientId=owner,ProductKey="sku:"+item.Article,
+            Amount=item.UnitPrice,UpdatedUtc=new DateTime(2026,12,27,10,30,0,DateTimeKind.Utc)});
+        bool saved=false;
+        using(var editor=PriceDialog(prices,()=>saved=true))
+        {
+            editor.Show(this);Application.DoEvents();
+            var rows=editor.Controls.OfType<DataGridView>().Single();
+            if(rows.RowCount!=3)throw new InvalidOperationException("Price list binding");
+            rows.CurrentCell=rows.Rows[1].Cells[1];rows.Focus();rows.BeginEdit(true);
+            CaptureWindow(editor,"Prices");
+            rows.EndEdit();
+            editor.Size=editor.MinimumSize;Application.DoEvents();CheckButtons(editor);
+            editor.CancelButton!.PerformClick();
+            if(saved)throw new InvalidOperationException("Cancel saved price changes");
+        }
         Rows([],[]);
         var client=new Services.Customer{Party=new(){Name="Saved"},Addresses=[new(){City="A",Address="B"}],
             Contacts=[new(){Phone="001"}]};
@@ -76,6 +101,10 @@ partial class MainForm
 
     void CheckSheet()
     {
+        if(string.IsNullOrEmpty(modeBadge.AccessibleName)||modeBadge.Text!=modeBadge.AccessibleName||
+            modeBadge.Bounds.IntersectsWith(caption.Bounds)||modeBadge.Bounds.IntersectsWith(history.Bounds)||
+            (unlock.Visible&&modeBadge.Bounds.IntersectsWith(unlock.Bounds)))
+            throw new InvalidOperationException("Invoice state or header bounds");
         var controls=overlays.Where(p=>p.Key!="Rule").ToDictionary(p=>p.Key,p=>p.Value);
         controls.Add("RS",rs);controls.Add("Serial",serial);controls.Add("Items",grid);
         controls.Add("Actions",actions);controls.Add("Sum",sum);

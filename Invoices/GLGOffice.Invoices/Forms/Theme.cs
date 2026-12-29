@@ -24,7 +24,7 @@ partial class MainForm
         bar.Items.Insert(0,appearance);
         bar.Items.Insert(1,new ToolStripSeparator());
         date.ValueChanged+=(_,_)=>Touch();
-        serial=new Button{Image=Icons.Get(Command.Serial),AccessibleName="ნომრის მინიჭება"};
+        serial=new RaisedButton{Image=Icons.Get(Command.Serial),AccessibleName="ნომრის მინიჭება"};
         serial.Click+=(_,_)=>Requested(Command.Serial);
         serial.AccessibleDescription="ნომრის მინიჭება წლის PDF ფაილების მიხედვით";
         hints.SetToolTip(serial,serial.AccessibleDescription);

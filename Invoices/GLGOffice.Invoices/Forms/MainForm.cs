@@ -43,8 +43,7 @@ public partial class MainForm : Form, IInvoiceView
         PlaceFields();
         sheet.ResumeLayout();
         var about=new ToolStripMenuItem("ინფორმაცია",Icons.Get("Help"),(_,_)=>MessageBox.Show(this,
-            "GLGOffice Invoices • XML v1\n\nFatCow Farm-Fresh Icons • CC BY 3.0\nhttps://www.fatcow.com/free-icons\nPDFsharp • DejaVu Sans • Noto Sans",Text))
-            {Alignment=ToolStripItemAlignment.Right};
+            "GLGOffice Invoices • XML v1\n\nFatCow Farm-Fresh Icons • CC BY 3.0\nhttps://www.fatcow.com/free-icons\nPDFsharp • DejaVu Sans • Noto Sans",Text));
         BuildChrome(about);
         bar.SizeChanged+=(_,_)=>FitCommands();
         actions.SizeChanged+=(_,_)=>FitCommands();

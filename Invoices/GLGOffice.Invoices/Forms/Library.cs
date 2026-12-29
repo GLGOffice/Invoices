@@ -5,21 +5,16 @@ using GLGOffice.Invoices.Presentation;
 namespace GLGOffice.Invoices.Forms;
 partial class MainForm
 {
-    const string LookupLabel="სახელის ძიება RS.ge-ზე";
-    const string CancelLookupLabel="ძიების გაუქმება";
-    readonly Button rs=new(){TextImageRelation=TextImageRelation.ImageBeforeText,
+    const string LookupLabel=Luna.LookupLabel;
+    const string CancelLookupLabel=Luna.CancelLookupLabel;
+    readonly Button rs=new RaisedButton{TextImageRelation=TextImageRelation.ImageBeforeText,
         UseVisualStyleBackColor=true,Font=Classic.Body,UseMnemonic=false};
     readonly Image lookupIcon=Icons.Get("Preview"),cancelIcon=Icons.Get("Cancel");
     CancellationTokenSource? lookupRequest;
     void UpdateLookupButton()
     {
         bool busy=lookupRequest!=null;
-        rs.Text=busy?CancelLookupLabel:LookupLabel;
-        rs.Image=busy?cancelIcon:lookupIcon;
-        rs.AccessibleName=rs.Text;
-        rs.AccessibleDescription=busy?"RS.ge-ზე სახელის ძიების გაუქმება (Alt+R)":
-            "კლიენტის ს/კ-ის გაგზავნა RS.ge-ზე. სახელი შეიცვლება მხოლოდ თქვენი თანხმობით (Alt+R).";
-        hints.SetToolTip(rs,rs.AccessibleDescription);
+        Luna.LookupState(rs,busy,busy?cancelIcon:lookupIcon,hints);
     }
     void ActivateLookup()
     {

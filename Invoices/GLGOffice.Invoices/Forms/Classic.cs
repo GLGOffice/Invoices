@@ -1,33 +1,39 @@
-using System.Drawing.Drawing2D;
 using GLGOffice.Invoices.Presentation;
 
 namespace GLGOffice.Invoices.Forms;
 
 internal static class Classic
 {
-    internal static bool Contrast=>SystemInformation.HighContrast;
-    internal static Color Ink=>Contrast?SystemColors.ControlText:Color.FromArgb(22,50,86);
-    internal static Color Panel=>Contrast?SystemColors.Control:Color.FromArgb(199,219,244);
-    internal static Color Wash=>Contrast?SystemColors.Window:Color.FromArgb(241,247,255);
+    internal static bool Contrast=>Luna.Contrast;
+    internal static Color Ink=>Luna.Ink;
+    internal static Color Panel=>Luna.PanelColor;
+    internal static Color Wash=>Luna.Wash;
     internal static Color Match=>Contrast?SystemColors.Window:Color.FromArgb(255,234,171);
-    internal static Font Body {get;}=new("Segoe UI",9.25f);
-    internal static Font Bold {get;}=new("Segoe UI",9.5f,FontStyle.Bold);
-    internal static ToolStripRenderer Renderer {get;}=Contrast?new ToolStripSystemRenderer():new BlueRenderer();
-    internal static void Surface(Graphics g,Rectangle rect,bool dark=false,bool hot=false){
-        if(rect.Height<=1||rect.Width<=1)return;
-        Color[] stops=hot?[Color.FromArgb(255,251,224),Color.FromArgb(255,229,155),Color.FromArgb(255,202,94),Color.FromArgb(255,231,151)]:
-            dark?[Color.FromArgb(84,153,225),Color.FromArgb(49,112,193),Color.FromArgb(24,82,157),Color.FromArgb(39,107,187)]:
-            [Color.White,Color.FromArgb(222,236,254),Color.FromArgb(202,223,250),Color.FromArgb(227,239,255)];
-        using var brush=new LinearGradientBrush(rect,stops[0],stops[3],90f){
-            InterpolationColors=new ColorBlend{Colors=stops,Positions=[0,.45f,.50f,1]}};
-        g.FillRectangle(brush,rect);
-        using var edge=new Pen(dark?Color.FromArgb(28,68,117):Color.FromArgb(134,167,206));
-        g.DrawLine(edge,rect.Left,rect.Bottom-1,rect.Right,rect.Bottom-1);
+    internal static Font Body=>Luna.Toolbar;
+    internal static Font Bold=>Luna.Bold;
+    internal static ToolStripRenderer Renderer=>Luna.Renderer;
+    internal static readonly Icon AppIcon=CreateIcon();
+    static Icon CreateIcon()
+    {
+        using var image=Icons.Get("Items");
+        using var png=new MemoryStream();
+        image.Save(png,System.Drawing.Imaging.ImageFormat.Png);
+        using var bytes=new MemoryStream();
+        using var writer=new BinaryWriter(bytes);
+        writer.Write((short)0);writer.Write((short)1);writer.Write((short)1);
+        writer.Write((byte)image.Width);writer.Write((byte)image.Height);writer.Write((short)0);
+        writer.Write((short)1);writer.Write((short)32);
+        writer.Write((int)png.Length);writer.Write(22);
+        png.WriteTo(bytes);bytes.Position=0;
+        using var icon=new Icon(bytes);
+        return (Icon)icon.Clone();
     }
+    internal static PictureBox Symbol(string key)=>new(){Image=Icons.Get(key),Width=26,Dock=DockStyle.Left,
+        BackColor=Color.Transparent,SizeMode=PictureBoxSizeMode.CenterImage};
     internal static Label Title(string text)=>new(){Text=text,Dock=DockStyle.Fill,AutoEllipsis=true,
         BackColor=Color.Transparent,ForeColor=Contrast?SystemColors.ActiveCaptionText:Color.White,
-        Font=Bold,TextAlign=ContentAlignment.MiddleLeft,UseMnemonic=false};
-    internal static Button Button(string text,string key,int width)=>new(){
+        Font=Luna.Heading,TextAlign=ContentAlignment.MiddleLeft,UseMnemonic=false};
+    internal static Button Button(string text,string key,int width)=>new RaisedButton{
         Text=text,Image=Icons.Get(key),TextImageRelation=TextImageRelation.ImageBeforeText,
         Width=width,Height=29,Font=Body,AccessibleName=text,UseVisualStyleBackColor=true};
     internal static void StyleGrid(DataGridView table){
@@ -46,22 +52,10 @@ internal static class Classic
         style.BackColor=style.SelectionBackColor=Color.FromArgb(215,232,254);
         table.CellPainting+=(_,e)=>{
             if(e.RowIndex!=-1||e.ColumnIndex<0||e.Graphics==null)return;
-            Surface(e.Graphics,e.CellBounds);
+            Luna.Chrome(e.Graphics,e.CellBounds);
             e.Paint(e.CellBounds,DataGridViewPaintParts.ContentForeground|DataGridViewPaintParts.Border);
             e.Handled=true;
         };
-    }
-    sealed class BlueRenderer:ToolStripProfessionalRenderer
-    {
-        internal BlueRenderer(){RoundedEdges=false;}
-        protected override void OnRenderToolStripBackground(ToolStripRenderEventArgs e){
-            if(e.ToolStrip is ToolStripDropDown or MenuStrip){base.OnRenderToolStripBackground(e);return;}
-            Surface(e.Graphics,e.ToolStrip.ClientRectangle);
-        }
-        protected override void OnRenderButtonBackground(ToolStripItemRenderEventArgs e){
-            if((e.Item.Selected||e.Item.Pressed)&&e.Item.Enabled)Surface(e.Graphics,new Rectangle(Point.Empty,e.Item.Size),hot:true);
-            else base.OnRenderButtonBackground(e);
-        }
     }
 }
 internal sealed class InvoiceBand:Panel
@@ -72,15 +66,15 @@ internal sealed class InvoiceBand:Panel
     }
     protected override void OnPaintBackground(PaintEventArgs e){
         if(Classic.Contrast)base.OnPaintBackground(e);
-        else Classic.Surface(e.Graphics,ClientRectangle,true);
+        else Luna.Band(e.Graphics,ClientRectangle);
     }
 }
 
 partial class MainForm
 {
     readonly Label caption=Classic.Title("");
-    readonly Label modeBadge=new(){Dock=DockStyle.Left,TextAlign=ContentAlignment.MiddleCenter,Width=140,
-        BorderStyle=BorderStyle.FixedSingle,Font=Classic.Body,UseMnemonic=false};
+    readonly RecordState modeBadge=new();
+    readonly Panel unlockGap=new(){Dock=DockStyle.Right,Width=6,BackColor=Color.Transparent};
     readonly Button unlock=Classic.Button("რედაქტირება","Edit",145);
     readonly Button history=Classic.Button("ისტორია","History",113);
     readonly ToolStripStatusLabel warning=new(){IsLink=true,Image=Icons.Get("Items"),Visible=false};
@@ -93,17 +87,22 @@ partial class MainForm
         fields["Number"].SelectAll();
     }
     void UpdateHeader(){
-        caption.Text="   № "+(fields["Number"].Text.Length>0?fields["Number"].Text:"—")+
+        caption.Text="№ "+(fields["Number"].Text.Length>0?fields["Number"].Text:"—")+
             "     •     "+date.Value.ToString("dd.MM.yyyy")+"     "+fields["CName"].Text;
-        modeBadge.Text=protectedInvoice?"მხოლოდ კითხვა":pending?"შესანახია":activeFile==null?"ახალი":"შენახულია";
-        modeBadge.ForeColor=Classic.Ink;
-        modeBadge.BackColor=Classic.Contrast?SystemColors.Control:protectedInvoice?Classic.Wash:pending?Classic.Match:Color.FromArgb(210,243,215);
+        if(protectedInvoice)modeBadge.Display("მხოლოდ კითხვა",Luna.Slate);
+        else if(pending)modeBadge.Display("შესანახია",Luna.Amber);
+        else if(activeFile==null)modeBadge.Display("ახალი",Luna.Blue);
+        else modeBadge.Display("შენახულია",Luna.Green);
+        hints.SetToolTip(caption,caption.Text);
         history.Enabled=!string.IsNullOrWhiteSpace(fields["CName"].Text)||!string.IsNullOrWhiteSpace(fields["CTaxId"].Text);
-        unlock.Visible=protectedInvoice;
+        unlockGap.Visible=unlock.Visible=protectedInvoice;
     }
     void BuildChrome(ToolStripMenuItem about)
     {
         Font=Classic.Body;
+        Icon=Classic.AppIcon;
+        fileStatus.ImageAlign=ContentAlignment.MiddleLeft;
+        fileStatus.Padding=new Padding(6,2,4,2);
         workspace.BackColor=Classic.Contrast?SystemColors.AppWorkspace:Color.FromArgb(166,189,217);
         foreach(ToolStrip t in new ToolStrip[]{actions,bar,strip}){t.Renderer=Classic.Renderer;t.Font=Classic.Body;t.ForeColor=Classic.Ink;}
         bar.AccessibleName="ინვოისის ბრძანებები";
@@ -137,13 +136,20 @@ partial class MainForm
         MenuGroup("პროდუქცია",(Command.Pick,"F2"),(Command.Add,"Ctrl+Ins"),(Command.DuplicateRows,"Ctrl+D"),
             (Command.Top,""),(Command.Up,"Alt+↑"),(Command.Down,"Alt+↓"),(Command.Bottom,""),(Command.Delete,"Del"));
         MenuGroup("მონაცემები",(Command.Cloud,""),(Command.Source,""),(Command.Refresh,""),(Command.Folder,""));
-        menu.Items.Add(about);
+        var help=new ToolStripMenuItem("დახმარება",Icons.Get("History")){Alignment=ToolStripItemAlignment.Right};
+        help.DropDownItems.Add(new ToolStripMenuItem("კლავიატურის მალსახმობები",Icons.Get("Items"),
+            (_,_)=>{using var guide=new KeyboardGuide();guide.ShowDialog(this);}){ShortcutKeys=Keys.F1});
+        help.DropDownItems.Add(new ToolStripSeparator());
+        help.DropDownItems.Add(about);
+        menu.Items.Add(help);
         var band=new InvoiceBand();
         history.Dock=unlock.Dock=DockStyle.Right;
         history.Click+=(_,_)=>Requested(Command.CustomerHistory);
         unlock.Click+=(_,_)=>Requested(Command.EditInvoice);
         hints.SetToolTip(history,"ამ კლიენტის ინვოისები  (Ctrl+H)");
-        band.Controls.AddRange([caption,modeBadge,unlock,new Panel{Dock=DockStyle.Right,Width=5,BackColor=Color.Transparent},history]);
+        caption.SizeChanged+=(_,_)=>caption.Font=caption.Width<LogicalToDeviceUnits(460)?Classic.Bold:Luna.Heading;
+        band.Controls.AddRange([caption,Classic.Symbol("File"),modeBadge,
+            new Panel{Dock=DockStyle.Right,Width=6,BackColor=Color.Transparent},unlock,unlockGap,history]);
         Controls.Add(menu);Controls.Add(band);
         Controls.SetChildIndex(band,1);
         workspace.BringToFront();
