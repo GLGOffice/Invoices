@@ -7,7 +7,6 @@ internal static class Icons
     // Replace individual keys with 16x16 PNGs in Icons beside the executable.
     public static Image Get(object key)
     {
-        if(key is Command.DuplicateRows)key="SaveAs";
         var path = Path.Combine(AppContext.BaseDirectory, "Icons", key + ".png");
         if (File.Exists(path))
         {

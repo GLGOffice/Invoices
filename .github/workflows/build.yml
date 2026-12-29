@@ -8,66 +8,6 @@ on:
 permissions:
   contents: read
 jobs:
-  cleanup:
-    if: github.ref == 'refs/heads/ui/classic-suite' && github.event_name == 'push' && github.repository == 'GLGOffice/Invoices'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: write
-    steps:
-      - name: Remove reviewed screenshot attachments from existing prereleases
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | .tag_name as $tag | .assets[] | [.id, .name, $tag] | @tsv' > assets.tsv
-          while read -r id name tag; do
-            [[ "$name" =~ ^(Invoices(-[A-Za-z0-9]+)?|Android)\.png$ ]] || exit 1
-            grep -Fxq "$(printf '%s\t%s\t%s' "$id" "$name" "$tag")" assets.tsv || continue
-            echo "Removing $tag/$name ($id)"
-            gh api --method DELETE "repos/$GITHUB_REPOSITORY/releases/assets/$id"
-          done <<'LIST'
-          960397396 Invoices-2019.png v1.0.0-beta.7
-          960397399 Invoices-Clients.png v1.0.0-beta.7
-          960397456 Invoices-Compact.png v1.0.0-beta.7
-          960397457 Invoices-CompactLookup.png v1.0.0-beta.7
-          960397459 Invoices-Editing.png v1.0.0-beta.7
-          960397460 Invoices-Empty.png v1.0.0-beta.7
-          960397499 Invoices-History.png v1.0.0-beta.7
-          960397504 Invoices-LargeLookup.png v1.0.0-beta.7
-          960397511 Invoices-LookupCancel.png v1.0.0-beta.7
-          960397509 Invoices-Marked.png v1.0.0-beta.7
-          960397545 Invoices-Narrow2019.png v1.0.0-beta.7
-          960397549 Invoices-NarrowCompact.png v1.0.0-beta.7
-          960397551 Invoices-NarrowItems.png v1.0.0-beta.7
-          960397552 Invoices-Payment.png v1.0.0-beta.7
-          960397599 Invoices-Products.png v1.0.0-beta.7
-          960397598 Invoices-Register.png v1.0.0-beta.7
-          960397602 Invoices-Search.png v1.0.0-beta.7
-          960397603 Invoices-Small.png v1.0.0-beta.7
-          960397655 Invoices-Stock.png v1.0.0-beta.7
-          960397657 Invoices-Variants.png v1.0.0-beta.7
-          959016219 Invoices-2019.png v1.0.0-beta.6
-          959016220 Invoices-Clients.png v1.0.0-beta.6
-          959016288 Invoices-Compact.png v1.0.0-beta.6
-          959016298 Invoices-Editing.png v1.0.0-beta.6
-          959016299 Invoices-Empty.png v1.0.0-beta.6
-          959016349 Invoices-History.png v1.0.0-beta.6
-          959016358 Invoices-Marked.png v1.0.0-beta.6
-          959016359 Invoices-Payment.png v1.0.0-beta.6
-          959016366 Invoices-Products.png v1.0.0-beta.6
-          959016411 Invoices-Register.png v1.0.0-beta.6
-          959016427 Invoices-Search.png v1.0.0-beta.6
-          959016432 Invoices-Small.png v1.0.0-beta.6
-          959016461 Invoices-Stock.png v1.0.0-beta.6
-          959016474 Invoices-Variants.png v1.0.0-beta.6
-          948912565 Invoices-2019.png v1.0.0-beta.5
-          948912564 Invoices-Compact.png v1.0.0-beta.5
-          947649898 Android.png v1.0.0-beta.4
-          947649895 Invoices-2019.png v1.0.0-beta.4
-          947649899 Invoices-Compact.png v1.0.0-beta.4
-          LIST
   build:
     runs-on: windows-latest
     outputs:
@@ -88,21 +28,25 @@ jobs:
       - run: dotnet run --project Checks -c Release --no-build -- proof.pdf
       - run: dotnet publish Invoices/GLGOffice.Invoices -c Release -r win-x64 --self-contained false -o artifacts/app
       - name: Test native editor and theme selection
-        timeout-minutes: 2
+        timeout-minutes: 4
         shell: pwsh
         run: |
-          dotnet artifacts/app/GLGOffice.Invoices.dll --ui-smoke
-          if ($LASTEXITCODE) {
-            if (Test-Path ui-error.txt) { Get-Content ui-error.txt }
-            exit 1
+          foreach ($code in @('ka','en')) {
+            $flags = @('--ui-smoke')
+            if ($code -eq 'en') { $flags += '--english' }
+            dotnet artifacts/app/GLGOffice.Invoices.dll @flags
+            if (Test-Path ui-error.txt) { Get-Content ui-error.txt; exit 1 }
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+            New-Item -Type Directory "artifacts/screens/$code" -Force | Out-Null
+            Move-Item Invoices*.png "artifacts/screens/$code/"
           }
+          $missing = Compare-Object (Get-ChildItem artifacts/screens/ka -Name) (Get-ChildItem artifacts/screens/en -Name)
+          if ($missing) { $missing; throw 'Mismatched screenshot sets' }
       - name: Package
         shell: pwsh
         run: |
           $v = "${{ steps.version.outputs.version }}"
           New-Item -Type Directory artifacts/dist | Out-Null
-          New-Item -Type Directory artifacts/screens | Out-Null
-          Move-Item Invoices-*.png artifacts/screens/
           Move-Item Invoices-*.pdf artifacts/dist/
           Copy-Item README.md,CHANGELOG.md,Screens.md,Design.md artifacts/app/
           Copy-Item DRIVE.md,CREDITS.txt artifacts/app/
@@ -113,7 +57,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: Invoices-screens
-          path: artifacts/screens/*.png
+          path: artifacts/screens/
           retention-days: 7
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
@@ -153,4 +97,3 @@ jobs:
           flags=()
           if [[ "$VERSION" == *-* ]]; then flags+=(--prerelease --latest=false); else flags+=(--verify-tag); fi
           gh release create "$tag" dist/* --target "$GITHUB_SHA" --title "GLGOffice.Invoices $VERSION" --notes-file notes.md "${flags[@]}"
-

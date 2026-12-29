@@ -16,21 +16,21 @@ internal sealed class RegisterForm : Form
 {
     readonly RegisterPresenter model;
     readonly CancellationTokenSource cancelLoad=new();
-    readonly Label heading=PaneHeader.Title("ინვოისების ჟურნალი");
+    readonly Label heading=PaneHeader.Title(L.InvoiceRegister);
     readonly Label details=PaneHeader.Title("");
     readonly Label amount=PaneHeader.Title("");
-    internal readonly TextBox Search=new(){Dock=DockStyle.Fill,PlaceholderText="ნომერი, კლიენტი, ს/კ, არტიკული ან პროდუქტი…",AccessibleName="ინვოისის ძებნა"};
-    internal readonly CheckBox Mine=new(){Text="ეს კლიენტი",Dock=DockStyle.Left,Width=128,AutoEllipsis=true};
-    internal readonly DateTimePicker From=Calendar("საწყისი თარიღი"),Until=Calendar("ბოლო თარიღი");
-    internal readonly DataGridView Results=Table("ინვოისები"),Lines=Table("ინვოისის პროდუქცია");
-    readonly Button open=Classic.Button("გახსნა","Locked",118);
-    readonly Button copy=Classic.Button("ახალი ასლი","SaveAs",146);
-    readonly Button reset=Classic.Button("გასუფთავება","Cancel",133);
+    internal readonly TextBox Search=new(){Dock=DockStyle.Fill,PlaceholderText=L.NumberClientVATIDSKUOrProduct,AccessibleName=L.FindInvoice};
+    internal readonly CheckBox Mine=new(){Text=L.ThisClient,Dock=DockStyle.Left,Width=128,AutoEllipsis=true};
+    internal readonly DateTimePicker From=Calendar(L.StartDate),Until=Calendar(L.EndDate);
+    internal readonly DataGridView Results=Table(L.Invoices),Lines=Table(L.InvoiceItems);
+    readonly Button open=Classic.Button(L.Open,"Locked",118);
+    readonly Button copy=Classic.Button(L.NewFromCopy,"DuplicateRows",146);
+    readonly Button reset=Classic.Button(L.Clear,"Cancel",133);
     readonly ToolStripStatusLabel total=new(){Image=Icons.Get("Bank")};
-    readonly ToolStripStatusLabel count=new(){Image=Icons.Get("History")};
+    readonly ToolStripStatusLabel count=new(){Image=Icons.Get("Register")};
     readonly ToolStripStatusLabel file=new(){Spring=true,ImageAlign=ContentAlignment.MiddleLeft,Padding=new Padding(6,2,4,2),TextAlign=ContentAlignment.MiddleLeft,Image=Icons.Get("File")};
     readonly ToolStripStatusLabel skipped=new(){IsLink=true,Visible=false};
-    readonly Label empty=new(){Dock=DockStyle.Fill,Text="იტვირთება…",TextAlign=ContentAlignment.MiddleCenter,Font=Classic.Bold,
+    readonly Label empty=new(){Dock=DockStyle.Fill,Text=L.Loading,TextAlign=ContentAlignment.MiddleCenter,Font=Classic.Bold,
         ForeColor=Classic.Ink,BackColor=SystemColors.Window};
     readonly ToolTip tips=new();
     ArchiveResult data=new([],[]);
@@ -61,7 +61,7 @@ internal sealed class RegisterForm : Form
     }
     internal RegisterForm(RegisterPresenter presenter)
     {
-        Icon=Classic.AppIcon;model=presenter;Text="GLGOffice  —  ინვოისების ჟურნალი";StartPosition=FormStartPosition.CenterParent;
+        Icon=Classic.AppIcon;model=presenter;Text=L.GLGOfficeInvoiceRegister;StartPosition=FormStartPosition.CenterParent;
         AutoScaleDimensions=new SizeF(96,96);AutoScaleMode=AutoScaleMode.Dpi;
         Font=Classic.Body;ClientSize=new Size(940,617);MinimumSize=new Size(754,531);
         BackColor=Classic.Panel;ShowInTaskbar=false;MinimizeBox=false;
@@ -70,41 +70,41 @@ internal sealed class RegisterForm : Form
         var searchPanel=new Panel{Dock=DockStyle.Fill,Padding=new Padding(4,2,6,1)};
         searchPanel.Controls.Add(Search);
         reset.Dock=DockStyle.Right;
-        searchRow.Controls.AddRange([searchPanel,reset,new Label{Text="ძებნა",Dock=DockStyle.Left,Width=74,
-            Image=Icons.Get("Preview"),ImageAlign=ContentAlignment.MiddleLeft,TextAlign=ContentAlignment.MiddleRight}]);
+        searchRow.Controls.AddRange([searchPanel,reset,new Label{Text=L.Find,Dock=DockStyle.Left,Width=74,
+            Image=Icons.Get("Find"),ImageAlign=ContentAlignment.MiddleLeft,TextAlign=ContentAlignment.MiddleRight}]);
         var options=new Panel{Dock=DockStyle.Bottom,Height=27};
         Mine.Enabled=model.HasClient;Mine.Checked=model.History;
-        tips.SetToolTip(Mine,model.HasClient?model.ClientName:"ჯერ აირჩიეთ კლიენტი");
+        tips.SetToolTip(Mine,model.HasClient?model.ClientName:L.ChooseAClientFirst);
         From.Value=new DateTime(DateTime.Today.Year,1,1);From.Checked=false;Until.Checked=false;
         Label DateLabel(string text,int width)=>new(){Text=text,Width=width,TextAlign=ContentAlignment.MiddleCenter,Dock=DockStyle.Left};
-        var prev=Classic.Button("წინა","Up",88);
-        var next=Classic.Button("შემდეგი","Down",100);
+        var prev=Classic.Button(L.Previous,"Up",88);
+        var next=Classic.Button(L.Next,"Down",100);
         prev.Dock=next.Dock=DockStyle.Right;
         prev.Click+=(_,_)=>MoveBy(-1);
         next.Click+=(_,_)=>MoveBy(1);
-        options.Controls.AddRange([prev,new Panel{Width=4,Dock=DockStyle.Right},next,Until,DateLabel("—",23),From,DateLabel("პერიოდი",80),Mine]);
+        options.Controls.AddRange([prev,new Panel{Width=4,Dock=DockStyle.Right},next,Until,DateLabel("—",23),From,DateLabel(L.Period,80),Mine]);
         searchRow.TabIndex=0;options.TabIndex=1;
         Mine.TabIndex=0;From.TabIndex=1;Until.TabIndex=2;prev.TabIndex=3;next.TabIndex=4;
         controls.Controls.AddRange([options,searchRow]);
         var title=new PaneHeader();
-        title.Controls.AddRange([heading,new PictureBox{Image=Icons.Get("History"),Dock=DockStyle.Left,Width=27,
+        title.Controls.AddRange([heading,new PictureBox{Image=Icons.Get("Register"),Dock=DockStyle.Left,Width=27,
             BackColor=Color.Transparent,SizeMode=PictureBoxSizeMode.CenterImage}]);
         var split=new SplitContainer{Width=940,Height=450,Orientation=Orientation.Horizontal,SplitterDistance=242,
             SplitterWidth=5,Panel1MinSize=92,Panel2MinSize=116,Dock=DockStyle.Fill};
-        Columns(Results,["თარიღი","ნომერი","კლიენტი","ს/კ","სტრიქონი","ჯამი, ₾"],[15,12,30,15,13,15],4,true);
-        Columns(Lines,["არტიკული","დასახელება","ერთეული","რაოდენობა","ფასი, ₾","თანხა, ₾"],[15,30,13,15,13,14],3,false);
+        Columns(Results,[L.Date,L.InvoiceKey,L.Client,L.VATID,L.Row,L.Total],[15,12,30,15,13,15],4,true);
+        Columns(Lines,[L.Sku,L.Description,L.Unit,L.Quantity,L.Price,L.AmountLabel],[15,30,13,15,13,14],3,false);
         split.Panel1.Controls.AddRange([Results,empty]);
         var preview=new PaneHeader(secondary:true);
         amount.Dock=DockStyle.Right;amount.Width=175;amount.TextAlign=ContentAlignment.MiddleRight;
         preview.Controls.AddRange([details,Classic.Symbol("Items"),amount]);
         split.Panel2.Controls.AddRange([Lines,preview]);
         var actions=new Panel{Dock=DockStyle.Bottom,Height=44,Padding=new Padding(7,7,7,6)};
-        var close=Classic.Button("დახურვა","Cancel",115);
+        var close=Classic.Button(L.Close,"Cancel",115);
         close.DialogResult=DialogResult.Cancel;CancelButton=close;
         close.Dock=copy.Dock=open.Dock=DockStyle.Right;
-        tips.SetToolTip(copy,"ახალი ინვოისი იმავე ფასებით და ახალი თარიღით (Ctrl+D)");
-        tips.SetToolTip(open,"მხოლოდ წაკითხვა (Enter)");
-        var shortcut=new Label{Text="Enter  გახსნა     Ctrl+D  ასლი     Ctrl+F  ძებნა",Dock=DockStyle.Fill,
+        tips.SetToolTip(copy,L.NewCopyTip);
+        tips.SetToolTip(open,L.OpenReadOnlyEnter);
+        var shortcut=new Label{Text=L.EnterOpenCtrlDCopyCtrlF,Dock=DockStyle.Fill,
             ForeColor=Classic.Ink,AutoEllipsis=true,TextAlign=ContentAlignment.MiddleLeft};
         Panel Gap()=>new(){Width=6,Dock=DockStyle.Right};
         actions.Controls.AddRange([shortcut,open,Gap(),copy,Gap(),close]);
@@ -135,7 +135,7 @@ internal sealed class RegisterForm : Form
                 var result=await Task.Run(()=>model.Scan(ct),ct);
                 if(ct.IsCancellationRequested)return;
                 data=result;loaded=true;
-                skipped.Text="გამოტოვებული ("+data.Skipped.Count+")";skipped.Visible=data.Skipped.Count!=0;
+                skipped.Text=L.SkippedPrefix+data.Skipped.Count+")";skipped.Visible=data.Skipped.Count!=0;
                 Filter(model.CurrentFile);
             }catch(OperationCanceledException)when(ct.IsCancellationRequested){}
             catch(Exception ex){if(!ct.IsCancellationRequested)empty.Text=ex.GetBaseException().Message;}
@@ -158,11 +158,11 @@ internal sealed class RegisterForm : Form
             foreach(DataGridViewColumn column in Results.Columns)
                 column.HeaderCell.SortGlyphDirection=column.Index==sort?(reverse?SortOrder.Descending:SortOrder.Ascending):SortOrder.None;
             Results.Visible=rows.Length>0;empty.Visible=rows.Length==0;
-            empty.Text=From.Checked&&Until.Checked&&From.Value.Date>Until.Value.Date?"შეამოწმეთ თარიღები":
-                data.Entries.Count==0?"ჟურნალი ცარიელია. შეინახეთ ინვოისი ან გამოიყენეთ Google Drive.":"ინვოისი ვერ მოიძებნა";
+            empty.Text=From.Checked&&Until.Checked&&From.Value.Date>Until.Value.Date?L.CheckTheDates:
+                data.Entries.Count==0?L.TheRegisterIsEmptySaveAnInvoice:L.NoInvoicesFound;
             if(rows.Length>0)Results.CurrentCell=Results.Rows[select].Cells[0];
-            heading.Text=Mine.Checked?"კლიენტის ისტორია   •   "+model.ClientName:"ინვოისების ჟურნალი";
-            count.Text=$"  {rows.Length} / {data.Entries.Count} ინვოისი  ";
+            heading.Text=Mine.Checked?L.ClientHistoryLabel+model.ClientName:L.InvoiceRegister;
+            count.Text=(L.English ? $"  {rows.Length} / {data.Entries.Count} invoices  " : $"  {rows.Length} / {data.Entries.Count} ინვოისი  ");
             try{total.Text=rows.Sum(x=>x.Amount).ToString("N2")+" ₾  ";}catch(OverflowException){total.Text="—";}
         }finally{Results.ResumeLayout();binding=false;}
         Preview();
@@ -171,7 +171,7 @@ internal sealed class RegisterForm : Form
         Lines.Rows.Clear();
         var row=Selected;
         open.Enabled=copy.Enabled=row!=null;
-        if(row==null){file.Text=amount.Text="";details.Text="პროდუქცია";return;}
+        if(row==null){file.Text=amount.Text="";details.Text=L.Products;return;}
         var b=row.Bill;
         file.Text=row.FileName;
         details.Text=$"№ {b.Number}   •   {b.Client.Name}   •   {b.Date:dd.MM.yyyy}";

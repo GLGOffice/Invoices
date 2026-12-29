@@ -12,6 +12,8 @@ internal static class Program
         CultureInfo.CurrentCulture=CultureInfo.InvariantCulture;
         ApplicationConfiguration.Initialize();
         var home=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"GLGOffice","Invoices");
+        var preference=Path.Combine(home,"language.txt");
+        LanguageMenu.Initialize(preference,args);
         var services=new ServiceCollection();
         services.AddSingleton<IInvoiceStorage,XmlInvoices>();
         services.AddSingleton<ExcelAddon>();
@@ -32,7 +34,9 @@ internal static class Program
         var presenter=provider.GetRequiredService<InvoicePresenter>();
         form.Shown+=(_,_)=>presenter.Start();
         form.FormClosing+=(_,e)=>e.Cancel=!presenter.MayClose();
-        Application.Run(form);
+        using var session=MainForm.Session(form,preference,
+            ()=>ActivatorUtilities.CreateInstance<MainForm>(provider),presenter);
+        Application.Run(session);
         return 0;
     }
 }

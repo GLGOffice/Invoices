@@ -163,7 +163,7 @@ partial class MainForm
     void SelectionStatus()
     {
         var s = Selection;
-        rowStatus.Text = $"მონიშნული {s.Length} / {grid.RowCount}";
+        rowStatus.Text = (L.English ? $"Selected {s.Length} / {grid.RowCount}" : $"მონიშნული {s.Length} / {grid.RowCount}");
         foreach (var c in new[]
         {
             Command.DuplicateRows,
@@ -227,7 +227,7 @@ partial class MainForm
     static decimal Numeric(DataGridViewRow row, int col)
     {
         if (!decimal.TryParse(Value(row, col).Replace(',', '.'), NumberStyles.AllowDecimalPoint | NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var n) || (col == 3 ? n <= 0 : n < 0 || decimal.Round(n, 2) != n))
-            throw new InvalidDataException($"{row.Index + 1} • " + (col == 3 ? "რაოდენობა უნდა იყოს დადებითი" : "ფასი უნდა იყოს არაუარყოფითი, მაქსიმუმ ორი ათწილადი"));
+            throw new InvalidDataException($"{row.Index + 1} • " + (col == 3 ? L.QuantityMustBePositive : L.EnterANonnegativePriceWithUpTo));
         return n;
     }
 
@@ -263,7 +263,7 @@ partial class MainForm
         }
         var issues=grid.Rows.Cast<DataGridViewRow>().Where(r=>r.ErrorText.Length>0).ToArray();
         warning.Visible=issues.Length>0;
-        warning.Text=(valid?"ნაშთი":"შეცდომა")+" ("+issues.Length+")";
+        warning.Text=(valid?L.Stock:L.Error)+" ("+issues.Length+")";
         warning.ToolTipText=string.Join(Environment.NewLine,issues.Select(r=>r.ErrorText).Distinct().Take(5));
         foreach(DataGridViewRow line in grid.Rows){
             var qty=line.Cells[3];
@@ -279,7 +279,7 @@ partial class MainForm
     public void Display(InvoiceType bill)
     {
         if (bill.Date < date.MinDate || bill.Date > date.MaxDate)
-            throw new InvalidDataException("თარიღი დიაპაზონს სცდება.");
+            throw new InvalidDataException(L.DateOutOfRange);
         loading = true;
         try
         {
@@ -310,7 +310,7 @@ partial class MainForm
     public InvoiceType ReadInvoice()
     {
         if (!grid.EndEdit())
-            throw new InvalidDataException("შეამოწმეთ სტრიქონი.");
+            throw new InvalidDataException(L.CheckTheLineItem);
         string T(string key) => fields[key].Text.Trim();
         PartyType Party(string prefix) => new()
         {

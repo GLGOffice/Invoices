@@ -52,15 +52,15 @@ internal static partial class Luna
     internal static Color Subtle => Contrast ? SystemColors.WindowText : Color.FromArgb(74,96,122);
     internal static Color Edge => Contrast ? SystemColors.WindowFrame : Color.FromArgb(113,149,194);
     internal static Color Paper => SystemColors.Window;
-    internal const string LookupLabel="სახელის ძიება RS.ge-ზე";
-    internal const string CancelLookupLabel="ძიების გაუქმება";
+    internal static string LookupLabel=>L.LookupLabel;
+    internal static string CancelLookupLabel=>L.CancelLookupLabel;
     internal static void LookupState(Button button,bool busy,Image icon,ToolTip hints)
     {
         button.Text=busy?CancelLookupLabel:LookupLabel;
         button.AccessibleName=button.Text;
         button.Image=icon;
-        button.AccessibleDescription=busy?"RS.ge-ზე სახელის ძიების გაუქმება (Alt+R)":
-            "კლიენტის ს/კ-ის გაგზავნა RS.ge-ზე. სახელი შეიცვლება მხოლოდ თქვენი თანხმობით (Alt+R).";
+        button.AccessibleDescription=busy?L.CancelLookupTip:
+            L.LookupTip;
         hints.SetToolTip(button,button.AccessibleDescription);
     }
     internal static Color Wash => Contrast ? Paper : Color.FromArgb(242,247,253);

@@ -86,7 +86,7 @@ public static class Warehouse
                     if (code is "" or "ჯამი")
                         continue;
                     if (!decimal.TryParse(Get(price).Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out decimal p))
-                        throw new InvalidDataException($"{name} / {code} — ფასი მიუწვდომელია. შეინახეთ Excel-ში.");
+                        throw new InvalidDataException((System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName=="en" ? $"{name} / {code} — No price available. Save the workbook in Excel." : $"{name} / {code} — ფასი მიუწვდომელია. შეინახეთ Excel-ში."));
                     decimal? qty = cells.TryGetValue(available, out var cell) && (string?)cell.Attribute("t") != "e"
                         && decimal.TryParse(Value(cell).Replace(',', '.'),NumberStyles.Float,CultureInfo.InvariantCulture,out var n) ? n : null;
                     list.Add(new(code, Get(title), Get(unit), p, qty, $"{name} / {r}"));
@@ -97,7 +97,7 @@ public static class Warehouse
         string[] sources = Order.Any(tables.ContainsKey) ? Order : ["Products"];
         var products = sources.Where(tables.ContainsKey).SelectMany(n => tables[n]).ToList();
         if (products.Count == 0)
-            throw new InvalidDataException("პროდუქცია ვერ მოიძებნა.");
+            throw new InvalidDataException((System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName=="en" ? "No products found." : "პროდუქცია ვერ მოიძებნა."));
         return products;
     }
 }

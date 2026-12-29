@@ -5,13 +5,13 @@ namespace GLGOffice.Invoices.Forms;
 // Both pickers keep the search and commit controls outside the scrolling table.
 internal abstract class PickerWindow:Form
 {
-    internal readonly TextBox Query=new(){Dock=DockStyle.Fill,AccessibleName="ძებნა"};
+    internal readonly TextBox Query=new(){Dock=DockStyle.Fill,AccessibleName=L.Find};
     internal readonly DataGridView Table=new(){Dock=DockStyle.Fill,AutoSizeColumnsMode=DataGridViewAutoSizeColumnsMode.Fill,
         RowHeadersVisible=false,AllowUserToAddRows=false,AllowUserToDeleteRows=false,AllowUserToResizeRows=false,
         SelectionMode=DataGridViewSelectionMode.FullRowSelect,MultiSelect=false,ReadOnly=true};
     protected readonly Label Title=PaneHeader.Title("");
     protected readonly Panel BottomPane=new(){Dock=DockStyle.Bottom,Height=0};
-    protected readonly Button Accept=Classic.Button("არჩევა","OK",153);
+    protected readonly Button Accept=Classic.Button(L.Select,"OK",153);
     protected readonly Label Info=new(){Dock=DockStyle.Fill,AutoEllipsis=true,ForeColor=Classic.Ink,TextAlign=ContentAlignment.MiddleLeft};
     protected bool binding;
     protected PickerWindow(string title,string hint,string icon)
@@ -24,13 +24,13 @@ internal abstract class PickerWindow:Form
         band.Controls.AddRange([Title,Classic.Symbol(icon)]);
         Query.PlaceholderText=hint;Query.AccessibleDescription=hint;
         var filter=new Panel{Dock=DockStyle.Top,BackColor=Classic.Wash,Height=38,Padding=new Padding(7,7,7,6)};
-        var reset=Classic.Button("გასუფთავება","Cancel",130);reset.Dock=DockStyle.Right;
+        var reset=Classic.Button(L.Clear,"Cancel",130);reset.Dock=DockStyle.Right;
         reset.Click+=(_,_)=>{Query.Clear();Query.Focus();};
         filter.Controls.AddRange([Query,new Panel{Width=6,Dock=DockStyle.Right},reset,
             new Label{Image=Icons.Get("Preview"),ImageAlign=ContentAlignment.MiddleLeft,TextAlign=ContentAlignment.MiddleRight,
-                Text="ძებნა   ",Width=79,Dock=DockStyle.Left}]);
+                Text=L.FindPrefix,Width=79,Dock=DockStyle.Left}]);
         var buttons=new Panel{Dock=DockStyle.Bottom,Height=45,Padding=new Padding(8,7,7,7)};
-        var close=Classic.Button("გაუქმება","Cancel",122);
+        var close=Classic.Button(L.Cancel,"Cancel",122);
         close.DialogResult=DialogResult.Cancel;Accept.DialogResult=DialogResult.OK;
         close.Dock=Accept.Dock=DockStyle.Right;AcceptButton=Accept;CancelButton=close;
         buttons.Controls.AddRange([Info,Accept,new Panel{Width=6,Dock=DockStyle.Right},close]);
@@ -70,20 +70,20 @@ internal sealed class ProductPicker:PickerWindow
     readonly Product[] catalog;
     readonly bool multiple;
     readonly HashSet<int> marked=[];
-    readonly CheckBox only=new(){Dock=DockStyle.Left,Width=228,Text="მხოლოდ მონიშნული"};
+    readonly CheckBox only=new(){Dock=DockStyle.Left,Width=228,Text=L.CheckedOnly};
     [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
     internal bool OnlyMarked { get=>only.Checked; set=>only.Checked=value; }
     internal Product[] Choice=>marked.Count>0?marked.Order().Select(i=>catalog[i]).ToArray():
         Table.SelectedRows.Cast<DataGridViewRow>().OrderBy(r=>r.Index).Select(r=>catalog[(int)r.Tag!]).ToArray();
     internal ProductPicker(IEnumerable<Product> products,bool many):
-        base(many?"პროდუქციის არჩევა":"ვარიანტის არჩევა","არტიკული, დასახელება ან წყარო…","Pick")
+        base(many?L.ChooseProducts:L.ChooseVariant,L.SKUNameOrSource,"Pick")
     {
         catalog=products.ToArray();multiple=many;Table.MultiSelect=multiple;
         if(many){
             Table.Columns.Add(new DataGridViewCheckBoxColumn{HeaderText="",Width=37,AutoSizeMode=DataGridViewAutoSizeColumnMode.None,
-                SortMode=DataGridViewColumnSortMode.NotSortable,Name="მონიშვნა"});
+                SortMode=DataGridViewColumnSortMode.NotSortable,Name=L.CheckRow});
             BottomPane.Height=36;BottomPane.BackColor=Classic.Wash;BottomPane.Padding=new Padding(8,4,8,4);
-            var clear=Classic.Button("მონიშვნის მოხსნა","Cancel",179);clear.Dock=DockStyle.Right;
+            var clear=Classic.Button(L.Uncheck,"Cancel",179);clear.Dock=DockStyle.Right;
             clear.Click+=(_,_)=>{marked.Clear();if(OnlyMarked)OnlyMarked=false;else Filter();Table.ClearSelection();};
             only.CheckedChanged+=(_,_)=>Filter();
             BottomPane.Controls.AddRange([only,clear]);
@@ -92,7 +92,7 @@ internal sealed class ProductPicker:PickerWindow
                 if(e.KeyData==Keys.Space&&Table.CurrentRow!=null){e.SuppressKeyPress=true;Toggle(Table.CurrentRow.Index);}
             };
         }
-        Columns(["არტიკული","დასახელება","ერთეული","წყარო","ფასი, ₾","ნაშთი"],[13,29,11,23,12,11],4);
+        Columns([L.Sku,L.Description,L.Unit,L.Source,L.Price,L.Stock],[13,29,11,23,12,11],4);
         Table.CellDoubleClick+=(_,e)=>{
             if(e.RowIndex>=0&&(!multiple||e.ColumnIndex>0)&&marked.Count==0)Accept.PerformClick();
         };
@@ -116,29 +116,29 @@ internal sealed class ProductPicker:PickerWindow
             row.Tag=i;
             if(product.Available<=0)row.Cells[values.Length-1].Style.BackColor=Classic.Match;
         }
-        Title.Text=(multiple?"პროდუქცია":"აირჩიეთ შესაბამისი ვარიანტი")+"    •    "+Table.RowCount+" / "+catalog.Length;
+        Title.Text=(multiple?L.Products:L.ChooseAMatchingVariant)+"    •    "+Table.RowCount+" / "+catalog.Length;
     }
     protected override void ChangeSelection(){
         int count=marked.Count>0?marked.Count:Table.SelectedRows.Count;
-        only.Text=$"მხოლოდ მონიშნული ({marked.Count})";
+        only.Text=(L.English ? $"Checked only ({marked.Count})" : $"მხოლოდ მონიშნული ({marked.Count})");
         Accept.Enabled=count>0;only.Enabled=marked.Count>0||OnlyMarked;
-        Accept.Text=multiple?$"დამატება ({count})":"არჩევა";
+        Accept.Text=multiple?(L.English ? $"Add ({count})" : $"დამატება ({count})"):L.Select;
         Accept.AccessibleName=Accept.Text;
-        if(Table.Rows.Count==0&&marked.Count==0){Info.Text="პროდუქცია ვერ მოიძებნა";return;}
-        Info.Text=!multiple?"შეამოწმეთ დასახელება, ერთეული და წყარო":marked.Count==0?
-            "Ctrl / Shift  •  რამდენიმე სტრიქონი      Space  •  მონიშვნა":"დაემატება მხოლოდ მონიშნული პროდუქცია";
+        if(Table.Rows.Count==0&&marked.Count==0){Info.Text=L.NoProductsFound;return;}
+        Info.Text=!multiple?L.CheckTheNameUnitAndSource:marked.Count==0?
+            L.CtrlShiftMultipleRowsSpaceCheck:L.OnlyCheckedProductsWillBeAdded;
     }
 }
 
 internal sealed class CustomerPicker:PickerWindow
 {
     readonly List<Customer> customers;
-    internal readonly ComboBox Addresses=List("მისამართი"),Contacts=List("კონტაქტი");
+    internal readonly ComboBox Addresses=List(L.Address),Contacts=List(L.Contact);
     static ComboBox List(string label)=>new(){Dock=DockStyle.Fill,AccessibleName=label,DropDownStyle=ComboBoxStyle.DropDownList};
     internal Customer? Selected=>Table.CurrentRow?.Tag as Customer;
-    internal CustomerPicker(List<Customer> clients):base("კლიენტები","სახელი, ს/კ, ქალაქი ან ტელეფონი…","Client"){
+    internal CustomerPicker(List<Customer> clients):base(L.Clients,L.NameVATIDCityOrPhone,"Client"){
         customers=clients;
-        Columns(["კლიენტი","ს/კ","ქალაქი","ტელეფონი","ფასები"],[34,16,18,20,12],4);
+        Columns([L.Client,L.VATID,L.City,L.Phone,L.Prices],[34,16,18,20,12],4);
         var panel=new TableLayoutPanel{Dock=DockStyle.Fill,ColumnCount=2,RowCount=2,Padding=new Padding(7,6,7,4),BackColor=Classic.Wash};
         panel.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute,126));panel.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));
         int i=0;
@@ -157,15 +157,15 @@ internal sealed class CustomerPicker:PickerWindow
             if(!string.Join(" ",p.Name,p.TradeName,p.TaxId,p.Phone,p.City).Contains(term,StringComparison.OrdinalIgnoreCase))continue;
             Table.Rows[Table.Rows.Add(p.Name,p.TaxId??"",p.City??"",p.Phone??"",client.Prices.Count)].Tag=client;
         }
-        Title.Text=$"კლიენტები    •    {Table.RowCount} / {customers.Count}";
+        Title.Text=(L.English ? $"Clients    •    {Table.RowCount} / {customers.Count}" : $"კლიენტები    •    {Table.RowCount} / {customers.Count}");
     }
     protected override void ChangeSelection(){
         Addresses.Items.Clear();Contacts.Items.Clear();
         Accept.Enabled=Addresses.Enabled=Contacts.Enabled=Selected!=null;
-        Info.Text=Selected==null?"კლიენტი ვერ მოიძებნა":"არჩეული მონაცემების შეცვლა შესაძლებელია ინვოისში";
+        Info.Text=Selected==null?L.NoClientsFound:L.YouCanEditTheseDetailsOnThe;
         if(Selected is not {} c)return;
-        Addresses.Items.Add("ძირითადი  •  "+string.Join(", ",new[]{c.Party.City,c.Party.Address}.Where(s=>!string.IsNullOrEmpty(s))));
-        Contacts.Items.Add("ძირითადი  •  "+c.Party.Phone);
+        Addresses.Items.Add(L.PrimaryPrefix+string.Join(", ",new[]{c.Party.City,c.Party.Address}.Where(s=>!string.IsNullOrEmpty(s))));
+        Contacts.Items.Add(L.PrimaryPrefix+c.Party.Phone);
         foreach(var a in c.Addresses)Addresses.Items.Add($"{a.Label}  •  {a.City}, {a.Address}");
         foreach(var contact in c.Contacts)Contacts.Items.Add($"{contact.Label}  •  {contact.Person}  {contact.Phone}  {contact.Email}");
         Contacts.SelectedIndex=Addresses.SelectedIndex=0;

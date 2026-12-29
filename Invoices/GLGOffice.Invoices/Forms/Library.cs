@@ -5,11 +5,11 @@ using GLGOffice.Invoices.Presentation;
 namespace GLGOffice.Invoices.Forms;
 partial class MainForm
 {
-    const string LookupLabel=Luna.LookupLabel;
-    const string CancelLookupLabel=Luna.CancelLookupLabel;
+    static string LookupLabel=>Luna.LookupLabel;
+    static string CancelLookupLabel=>Luna.CancelLookupLabel;
     readonly Button rs=new RaisedButton{TextImageRelation=TextImageRelation.ImageBeforeText,
         UseVisualStyleBackColor=true,Font=Classic.Body,UseMnemonic=false};
-    readonly Image lookupIcon=Icons.Get("Preview"),cancelIcon=Icons.Get("Cancel");
+    readonly Image lookupIcon=Icons.Get("Find"),cancelIcon=Icons.Get("Cancel");
     CancellationTokenSource? lookupRequest;
     void UpdateLookupButton()
     {
@@ -36,7 +36,7 @@ partial class MainForm
         {
             var name=await lookupName(id,cancel.Token);
             if(!IsDisposed&&!cancel.IsCancellationRequested&&rs.Enabled&&id==fields["CTaxId"].Text&&original==fields["CName"].Text
-                &&Confirm($"RS.ge • {name}\nგამოვიყენოთ ეს სახელი?"))fields["CName"].Text=name;
+                &&Confirm((L.English ? $"RS.ge • {name}\nUse this name?" : $"RS.ge • {name}\nგამოვიყენოთ ეს სახელი?")))fields["CName"].Text=name;
         }
         catch(Exception ex){if(!IsDisposed&&!cancel.IsCancellationRequested)Error(ex.Message);}
         finally{lookupRequest=null;if(!IsDisposed)UpdateLookupButton();}
@@ -62,7 +62,7 @@ partial class MainForm
     public PartyType CurrentClient()=>new(){Name=fields["CName"].Text.Trim(),TaxId=fields["CTaxId"].Text.Trim()};
     public void ChooseClient(List<Customer> clients)
     {
-        if(clients.Count==0){Error("შენახული კლიენტები არ არის.");return;}
+        if(clients.Count==0){Error(L.NoSavedClients);return;}
         using var picker=new CustomerPicker(clients);
         if(picker.ShowDialog(this)!=DialogResult.OK||picker.Selected is not {} client)return;
         lookupRequest?.Cancel();
@@ -75,7 +75,7 @@ partial class MainForm
         var c=client.Contacts.ElementAtOrDefault(contact-1);
         string?[] values=[party.TradeName,party.Name,party.TaxId,a?.City??party.City,a?.Address??party.Address,c?.Phone??party.Phone];
         for(int i=0;i<6;i++)fields["C"+PartyKeys[i]].Text=values[i];
-        if(grid.RowCount>0&&Confirm("გამოვიყენოთ კლიენტის ბოლო ფასები არსებულ სტრიქონებზე?"))
+        if(grid.RowCount>0&&Confirm(L.ApplyTheClientSLatestPricesTo))
             foreach(DataGridViewRow r in grid.Rows)
                 if(client.Prices.Find(x=>x.Key==stock.PriceKey(Value(r,0),Value(r,1),Value(r,2))) is Price price)
                     r.Cells[4].Value=price.Amount;

@@ -13,9 +13,9 @@ internal sealed class DriveDialog:Form
     readonly string path;
     Library selected;
     readonly Label account=new(){AutoSize=true};
-    readonly CheckBox full=new(){Text="ყველა ფაილზე წვდომა • არსებული საქაღალდეებისთვის",AutoSize=true};
+    readonly CheckBox full=new(){Text=(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName=="en" ? "Full Drive access for existing folders" : "ყველა ფაილზე წვდომა • არსებული საქაღალდეებისთვის"),AutoSize=true};
     readonly ListBox folders=new(){Dock=DockStyle.Fill,HorizontalScrollbar=true};
-    readonly TextBox name=new(){Width=212,PlaceholderText="ახალი საქაღალდე"};
+    readonly TextBox name=new(){Width=212,PlaceholderText=(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName=="en" ? "New folder" : "ახალი საქაღალდე")};
     readonly TextBox report=new(){ReadOnly=true,Multiline=true,ScrollBars=ScrollBars.Vertical,Dock=DockStyle.Fill};
     readonly ToolStrip commands=new(){GripStyle=ToolStripGripStyle.Hidden,Dock=DockStyle.Fill};
     readonly ToolStripStatusLabel status=new(){Spring=true,TextAlign=ContentAlignment.MiddleLeft};
@@ -37,16 +37,16 @@ internal sealed class DriveDialog:Form
         {
             var b=new ToolStripButton(text,iconLoader(icon),(_,_)=>action());commands.Items.Add(b);return b;
         }
-        login=Tool("შესვლა","SignIn",Login);
-        logout=Tool("გასვლა","SignOut",()=>Run(async ct=>{
+        login=Tool((System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName=="en" ? "Sign in" : "შესვლა"),"SignIn",Login);
+        logout=Tool((System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName=="en" ? "Sign out" : "გასვლა"),"SignOut",()=>Run(async ct=>{
             try{await drive.Disconnect(ct);}
             finally{folders.Items.Clear();SelectLibrary(new());}
         }));
-        refresh=Tool("განახლება","Refresh",()=>Run(LoadFolders));
-        sync=Tool("სინქრონიზაცია","Sync",()=>Run(Synchronize));
-        browse=Tool("Drive ფაილები","Browse",()=>Run(Browse));
-        folders.AccessibleName="Google Drive • საქაღალდეები";
-        cancel=Tool("გაუქმება","Cancel",()=>running?.Cancel());
+        refresh=Tool((System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName=="en" ? "Refresh" : "განახლება"),"Refresh",()=>Run(LoadFolders));
+        sync=Tool((System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName=="en" ? "Sync" : "სინქრონიზაცია"),"Sync",()=>Run(Synchronize));
+        browse=Tool((System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName=="en" ? "Drive files" : "Drive ფაილები"),"Browse",()=>Run(Browse));
+        folders.AccessibleName=(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName=="en" ? "Google Drive • Folders" : "Google Drive • საქაღალდეები");
+        cancel=Tool((System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName=="en" ? "Cancel" : "გაუქმება"),"Cancel",()=>running?.Cancel());
         body.Controls.Add(commands);body.Controls.Add(account);body.Controls.Add(full);body.Controls.Add(folders);
         var row=new FlowLayoutPanel{Dock=DockStyle.Fill};
         Button ButtonFor(string text,string icon,Action action)
@@ -54,18 +54,18 @@ internal sealed class DriveDialog:Form
             var b=new Button{Text=text,Image=iconLoader(icon),TextImageRelation=TextImageRelation.ImageBeforeText,AutoSize=true};
             b.Click+=(_,_)=>action();return b;
         }
-        create=ButtonFor("შექმნა","Create",()=>Run(async ct=>{
-            if(name.Text.Trim().Length==0)throw new InvalidDataException("შეიყვანეთ სახელი.");
+        create=ButtonFor((System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName=="en" ? "Create" : "შექმნა"),"Create",()=>Run(async ct=>{
+            if(name.Text.Trim().Length==0)throw new InvalidDataException((System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName=="en" ? "Enter a name." : "შეიყვანეთ სახელი."));
             var folder=await drive.Create(name.Text.Trim(),ct);
             SelectLibrary(new(){Account=drive.Email,Folder=folder.Id,Name=folder.Name});await LoadFolders(ct);
         }));
-        use=ButtonFor("არჩევა","OK",()=>Run(ct=>{
+        use=ButtonFor((System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName=="en" ? "Select" : "არჩევა"),"OK",()=>Run(ct=>{
             if(folders.SelectedItem is FolderItem item)SelectLibrary(new(){Account=drive.Email,Folder=item.Item.Id,Name=item.Item.Name});
             return Task.CompletedTask;
         }));
-        row.Controls.AddRange([use,name,create,ButtonFor("ლოკალური ასლები","Browse",()=>Process.Start(new ProcessStartInfo(store.Cache){UseShellExecute=true}))]);
+        row.Controls.AddRange([use,name,create,ButtonFor((System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName=="en" ? "Local copies" : "ლოკალური ასლები"),"Browse",()=>Process.Start(new ProcessStartInfo(store.Cache){UseShellExecute=true}))]);
         body.Controls.Add(row);
-        body.Controls.Add(new Label{Dock=DockStyle.Fill,Text="XML ↔ Drive     •     Clients.xml + Prices.xml     •     ფაილები ავტომატურად არ იშლება"});
+        body.Controls.Add(new Label{Dock=DockStyle.Fill,Text=(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName=="en" ? "XML ↔ Drive     •     Invoices, clients, categories and prices     •     No automatic deletion" : "XML ↔ Drive     •     Clients.xml + Prices.xml     •     ფაილები ავტომატურად არ იშლება")});
         body.Controls.Add(report);
         var foot=new StatusStrip();foot.Items.Add(status);body.Controls.Add(foot);
         folders.DoubleClick+=(_,_)=>use.PerformClick();
@@ -92,8 +92,8 @@ internal sealed class DriveDialog:Form
         use.Enabled=refresh.Enabled=folders.Enabled=name.Enabled=create.Enabled=idle&&connected;
         sync.Enabled=idle&&connected&&selected.Account==drive.Email&&selected.Folder!=null;
         if(connected)full.Checked=drive.FullAccess;
-        account.Text=(drive.Email??"Google Drive")+"     •     "+(selected.Name??"ლოკალური");
-        status.Text=idle?store.Cache:"მიმდინარეობს…";
+        account.Text=(drive.Email??"Google Drive")+"     •     "+(selected.Name??(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName=="en" ? "Local" : "ლოკალური"));
+        status.Text=idle?store.Cache:(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName=="en" ? "Working…" : "მიმდინარეობს…");
     }
     async void Run(Func<CancellationToken,Task> action)
     {
@@ -101,22 +101,22 @@ internal sealed class DriveDialog:Form
         using var cts=new CancellationTokenSource();
         running=cts;PaintState();
         try{await action(cts.Token);}
-        catch(OperationCanceledException){report.Text=cts.IsCancellationRequested?"გაუქმებულია":"მოთხოვნის დრო ამოიწურა";}
+        catch(OperationCanceledException){report.Text=cts.IsCancellationRequested?(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName=="en" ? "Cancelled" : "გაუქმებულია"):(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName=="en" ? "Request timed out" : "მოთხოვნის დრო ამოიწურა");}
         catch(Exception e){report.Text=e.GetBaseException().Message;}
         finally{running=null;PaintState();if(closePending)Close();}
     }
     async Task Browse(CancellationToken ct)
     {
-        if(folders.SelectedItem is not FolderItem folder)throw new InvalidOperationException("აირჩიეთ Drive საქაღალდე");
+        if(folders.SelectedItem is not FolderItem folder)throw new InvalidOperationException((System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName=="en" ? "Choose a Drive folder" : "აირჩიეთ Drive საქაღალდე"));
         var remote=drive.Folder(folder.Item.Id);
         var files=(await remote.List(ct)).Where(x=>!Workspace.Reserved(x.Name)&&
             new[]{".xml",".xlsm",".xlsx"}.Contains(Path.GetExtension(x.Name),StringComparer.OrdinalIgnoreCase))
             .OrderBy(x=>x.Name).Select(x=>new FolderItem(x)).ToList();
-        if(files.Count==0){report.Text="XML / Excel • ვერ მოიძებნა";return;}
+        if(files.Count==0){report.Text=(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName=="en" ? "No XML or Excel files found" : "XML / Excel • ვერ მოიძებნა");return;}
         using var dlg=new Form{Text="Google Drive • "+folder.Item.Name,ClientSize=new(640,410),StartPosition=FormStartPosition.CenterParent};
-        var list=new ListBox{Dock=DockStyle.Fill,HorizontalScrollbar=true,AccessibleName="Drive ფაილები"};
-        var query=new TextBox{Dock=DockStyle.Top,PlaceholderText="ძებნა Google Drive-ში",AccessibleName="ფაილის ძებნა"};
-        var ok=new Button{Text="გახსნა",Dock=DockStyle.Bottom,Height=34,DialogResult=DialogResult.OK};
+        var list=new ListBox{Dock=DockStyle.Fill,HorizontalScrollbar=true,AccessibleName=(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName=="en" ? "Drive files" : "Drive ფაილები")};
+        var query=new TextBox{Dock=DockStyle.Top,PlaceholderText=(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName=="en" ? "Search Google Drive" : "ძებნა Google Drive-ში"),AccessibleName=(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName=="en" ? "Find file" : "ფაილის ძებნა")};
+        var ok=new Button{Text=(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName=="en" ? "Open" : "გახსნა"),Dock=DockStyle.Bottom,Height=34,DialogResult=DialogResult.OK};
         dlg.Controls.AddRange([list,query,ok]);dlg.AcceptButton=ok;
         void Filter()=>list.DataSource=files.Where(x=>x.Item.Name.Contains(query.Text,StringComparison.OrdinalIgnoreCase)).ToList();
         query.TextChanged+=(_,_)=>Filter();list.DoubleClick+=(_,_)=>ok.PerformClick();Filter();
@@ -128,13 +128,13 @@ internal sealed class DriveDialog:Form
         {
             var file=pick.Item.Name;
             if(Path.GetFileName(file)!=file||file.IndexOfAny(Path.GetInvalidFileNameChars())>=0||files.Count(f=>string.Equals(f.Item.Name,file,StringComparison.OrdinalIgnoreCase))!=1)
-                throw new IOException("Drive • შეამოწმეთ ფაილის სახელი");
+                throw new IOException((System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName=="en" ? "Drive • Check the file name" : "Drive • შეამოწმეთ ფაილის სახელი"));
             _=Documents.Read<GLGOffice.Invoices.Models.InvoiceType>(stream);
             if(folder.Item.Id!=selected.Folder)SelectLibrary(new(){Account=drive.Email,Folder=folder.Item.Id,Name=folder.Item.Name});
             var dest=Path.Combine(store.Cache,file);
             if(File.Exists(dest))
             {
-                if(!bytes.SequenceEqual(File.ReadAllBytes(dest)))throw new IOException("ფაილი განსხვავდება • ჯერ დაასინქრონეთ საქაღალდე");
+                if(!bytes.SequenceEqual(File.ReadAllBytes(dest)))throw new IOException((System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName=="en" ? "The local file differs. Sync the folder first." : "ფაილი განსხვავდება • ჯერ დაასინქრონეთ საქაღალდე"));
             }
             else
             {
@@ -162,7 +162,7 @@ internal sealed class DriveDialog:Form
             file=pick.FileName;
         }
         Run(async ct=>{
-            report.Text="Google OAuth • ბრაუზერში დაადასტურეთ შესვლა.";
+            report.Text=(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName=="en" ? "Google OAuth • Confirm sign-in in your browser." : "Google OAuth • ბრაუზერში დაადასტურეთ შესვლა.");
             await drive.Connect(file,full.Checked,ct);
             if(selected.Account!=null&&selected.Account!=drive.Email)SelectLibrary(new());
             await LoadFolders(ct);
@@ -177,16 +177,16 @@ internal sealed class DriveDialog:Form
             int index=folders.Items.Add(new FolderItem(item));
             if(item.Id==selected.Folder)folders.SelectedIndex=index;
         }
-        report.Text=list.Count==0?"შექმენით ახალი საქაღალდე.":"აირჩიეთ საქაღალდე და დააჭირეთ „არჩევა“.";
+        report.Text=list.Count==0?(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName=="en" ? "Create a folder." : "შექმენით ახალი საქაღალდე."):(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName=="en" ? "Choose a folder and click Select." : "აირჩიეთ საქაღალდე და დააჭირეთ „არჩევა“.");
     }
     async Task Synchronize(CancellationToken ct)
     {
         if(folders.SelectedItem is FolderItem focused&&focused.Item.Id!=selected.Folder)
-            throw new InvalidOperationException("დაადასტურეთ საქაღალდე ღილაკით „არჩევა“.");
-        if(MessageBox.Show(this,$"{selected.Account}  •  {selected.Name}\n\nინვოისები და Clients.xml + Prices.xml ორივე მიმართულებით გადაიცემა. გაგრძელება?",Text,MessageBoxButtons.YesNo,MessageBoxIcon.Question)!=DialogResult.Yes)return;
+            throw new InvalidOperationException((System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName=="en" ? "Click Select to confirm the folder." : "დაადასტურეთ საქაღალდე ღილაკით „არჩევა“."));
+        if(MessageBox.Show(this,(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName=="en" ? $"{selected.Account}  •  {selected.Name}\n\nSync invoices, clients, categories and prices both ways?" : $"{selected.Account}  •  {selected.Name}\n\nინვოისები და Clients.xml + Prices.xml ორივე მიმართულებით გადაიცემა. გაგრძელება?"),Text,MessageBoxButtons.YesNo,MessageBoxIcon.Question)!=DialogResult.Yes)return;
         var remote=drive.Folder(selected.Folder!);
         var progress=new Progress<string>(s=>{if(!IsDisposed&&running!=null)status.Text=s;});
         var results=await Task.Run(()=>store.Sync(remote,progress,ct),ct);
-        report.Text=results.Count==0?"ცვლილებები არ არის":string.Join(Environment.NewLine,results);
+        report.Text=results.Count==0?(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName=="en" ? "No changes" : "ცვლილებები არ არის"):string.Join(Environment.NewLine,results);
     }
 }

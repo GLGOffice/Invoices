@@ -5,11 +5,11 @@ using GLGOffice.Invoices.Services;
 namespace GLGOffice.Invoices.Forms;
 public partial class MainForm : Form, IInvoiceView
 {
-    static readonly string[] Headers = ["არტიკული", "დასახელება", "ზომის ერთეული", "რაოდენობა", "ერთეულის ფასი", "თანხა"];
+    static string[] Headers =>  [L.Sku, L.ProductName, L.UnitLabel, L.Quantity, L.UnitPrice, L.Amount];
     static readonly Color Ink = Color.Black, Pale = Color.FromArgb(249,251,253);
     static readonly string[] PartyKeys = ["TradeName", "Name", "TaxId", "City", "Address", "Phone"];
-    static readonly string[] PartyLabels = ["ბრენდი", "სახელწოდება", "ს/კ", "ქალაქი", "მისამართი", "ტელეფონი"];
-    const string SumTitle = "ჯამური თანხა დღგ-ს ჩათვლით";
+    static string[] PartyLabels =>  [L.Brand, L.LegalName, L.VATID, L.City, L.Address, L.Phone];
+    static string SumTitle => L.TotalIncludingVAT;
     readonly Bitmap logo;
     bool loading;
     Func<string, Product?> lookup = _ => null;
@@ -42,7 +42,7 @@ public partial class MainForm : Form, IInvoiceView
         BuildGrid();
         PlaceFields();
         sheet.ResumeLayout();
-        var about=new ToolStripMenuItem("ინფორმაცია",Icons.Get("Help"),(_,_)=>MessageBox.Show(this,
+        var about=new ToolStripMenuItem(L.About,Icons.Get("Help"),(_,_)=>MessageBox.Show(this,
             "GLGOffice Invoices • XML v1\n\nFatCow Farm-Fresh Icons • CC BY 3.0\nhttps://www.fatcow.com/free-icons\nPDFsharp • DejaVu Sans • Noto Sans",Text));
         BuildChrome(about);
         bar.SizeChanged+=(_,_)=>FitCommands();
@@ -73,53 +73,53 @@ public partial class MainForm : Form, IInvoiceView
             t.Items.Add(button);
         }
 
-        Add(bar, Command.EditInvoice,"რედაქტირება");
-        Add(bar,Command.CustomerHistory,"კლიენტის ისტორია",false,"History");
+        Add(bar, Command.EditInvoice,L.EditInvoice);
+        Add(bar,Command.CustomerHistory,L.ClientHistory,false,"Time");
         buttons[Command.EditInvoice].Available=buttons[Command.CustomerHistory].Available=false;
-        Add(bar,Command.Register,"ჟურნალი",false,"History");
+        Add(bar,Command.Register,L.Register,false,"Register");
         bar.Items.Add(new ToolStripSeparator());
-        Add(bar, Command.New, "ახალი");
-        Add(bar, Command.Open, "გახსნა");
-        Add(bar, Command.Save, "შენახვა");
-        Add(bar, Command.SaveAs, "შენახვა როგორც…", true);
+        Add(bar, Command.New, L.New);
+        Add(bar, Command.Open, L.Open);
+        Add(bar, Command.Save, L.Save);
+        Add(bar, Command.SaveAs, L.SaveAsDialog, true);
         bar.Items.Add(new ToolStripSeparator());
-        Add(bar,Command.Clients,"კლიენტი",false,"Client");
-        Add(bar,Command.Prices,"ფასები",false,"Bank");
-        buttons[Command.Clients].ToolTipText="კლიენტის არჩევა (F3)";
-        buttons[Command.Prices].ToolTipText="კლიენტის ფასები (F4)";
+        Add(bar,Command.Clients,L.Client,false,"Client");
+        Add(bar,Command.Prices,L.Prices,false,"Bank");
+        buttons[Command.Clients].ToolTipText=L.ChooseClientF3;
+        buttons[Command.Prices].ToolTipText=L.ClientPricesF4;
         bar.Items.Add(new ToolStripSeparator());
         Add(bar,Command.Pdf,"PDF");
-        Add(bar, Command.Preview, "გადახედვა",true);
-        Add(bar, Command.Print, "ბეჭდვა",true);
+        Add(bar, Command.Preview, L.Preview,true);
+        Add(bar, Command.Print, L.Print,true);
         bar.Items.Add(new ToolStripSeparator());
         foreach(var tool in tools)
         {
             Command command=tool.Action switch{AddonAction.Connect=>Command.Cloud,AddonAction.SelectCatalog=>Command.Source,AddonAction.RefreshCatalog=>Command.Refresh,_=>throw new NotSupportedException()};
             Add(bar,command,tool.Label,tool.Compact,tool.Icon);
         }
-        Add(bar, Command.Folder, "PDF საქაღალდე",true);
-        Add(bar, Command.Profile, "გამყიდველის შენახვა",true);
+        Add(bar, Command.Folder, L.PDFFolder,true);
+        Add(bar, Command.Profile, L.SaveSellerProfile,true);
         actions.SetBounds(24, 347, 880, 32);
         sheet.Controls.Add(actions);
-        Add(actions, Command.Pick, "პროდუქცია (F2)");
-        Add(actions, Command.Add, "სტრიქონი");
+        Add(actions, Command.Pick, L.ProductsF2);
+        Add(actions, Command.Add, L.AddRow);
         actions.Items.Add(new ToolStripSeparator());
-        Add(actions,Command.DuplicateRows,"სტრიქონების დუბლირება",true,"SaveAs");
+        Add(actions,Command.DuplicateRows,L.DuplicateRows,true,"DuplicateRows");
         actions.Items.Add(new ToolStripSeparator());
-        Add(actions, Command.Top, "თავში", true);
-        Add(actions, Command.Up, "ზემოთ", true);
-        Add(actions, Command.Down, "ქვემოთ", true);
-        Add(actions, Command.Bottom, "ბოლოში", true);
-        Add(actions, Command.Delete, "წაშლა");
+        Add(actions, Command.Top, L.MoveToTop, true);
+        Add(actions, Command.Up, L.MoveUp, true);
+        Add(actions, Command.Down, L.MoveDown, true);
+        Add(actions, Command.Bottom, L.MoveToBottom, true);
+        Add(actions, Command.Delete, L.Delete);
         buttons[Command.Delete].Alignment=ToolStripItemAlignment.Right;
         actions.Items.Add(new ToolStripSeparator());
         sort.Items.AddRange(Headers);
         sort.SelectedIndex = 0;
         sort.Width = 140;
-        actions.Items.Add(new ToolStripLabel("დალაგება"){Name="SortLabel"});
+        actions.Items.Add(new ToolStripLabel(L.SortBy){Name="SortLabel"});
         actions.Items.Add(new ToolStripControlHost(sort) { AutoSize = false, Width = 146 });
-        Add(actions, Command.Asc, "ზრდადობით", true);
-        Add(actions, Command.Desc, "კლებადობით", true);
+        Add(actions, Command.Asc, L.Ascending, true);
+        Add(actions, Command.Desc, L.Descending, true);
         strip.Items.AddRange(new ToolStripItem[] { fileStatus, sourceStatus, rowStatus, amountStatus });
         fileStatus.Image = Icons.Get("File");
         sourceStatus.Image = Icons.Get(Command.Source);
@@ -176,7 +176,7 @@ public partial class MainForm : Form, IInvoiceView
             UseMnemonic = false,
             Padding = new Padding(3, 0, 3, 0)
         };
-        if(text is "თარიღი" or "ნომერი" || y>=593)l.BorderStyle=BorderStyle.FixedSingle;
+        if(text==L.Date || text==L.Number || y>=593)l.BorderStyle=BorderStyle.FixedSingle;
         l.SetBounds(x, y, w, h);
         sheet.Controls.Add(l);
         return l;
@@ -239,15 +239,18 @@ public partial class MainForm : Form, IInvoiceView
             Changed();
     }
 
+    string? activeSource, pdfFolder;
+    int productCount;
     public void Status(string? file, bool dirty, string? source, int count, string? folder)
     {
+        activeSource=source; productCount=count; pdfFolder=folder;
         activeFile=file;pending=dirty;UpdateHeader();
-        fileStatus.Text = (dirty ? "* " : "") + (file == null ? "ახალი ინვოისი" : Path.GetFileName(file));
+        fileStatus.Text = (dirty ? "* " : "") + (file == null ? L.NewInvoice : Path.GetFileName(file));
         fileStatus.ToolTipText = file;
         Text = fileStatus.Text + " — GLGOffice Invoices";
-        sourceStatus.Text = count == 0 ? "საწყობის არჩევა" : "საწყობი • " + count;
+        sourceStatus.Text = count == 0 ? L.ChooseInventory : L.Inventory + count;
         sourceStatus.ToolTipText = source;
-        buttons[Command.Folder].ToolTipText = "PDF საქაღალდე" + (folder==null?"":Environment.NewLine+folder);
+        buttons[Command.Folder].ToolTipText = L.PDFFolder + (folder==null?"":Environment.NewLine+folder);
     }
 
     public bool Confirm(string question) => MessageBox.Show(this, question, Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) == DialogResult.Yes;
@@ -259,7 +262,7 @@ public partial class MainForm : Form, IInvoiceView
             using var f = new FolderBrowserDialog
             {
                 SelectedPath = suggestion,
-                Description = "აირჩიეთ PDF საქაღალდე წლის გარეშე",
+                Description = L.ChooseThePDFFolderThatContainsThe,
                 UseDescriptionForTitle = true
             };
             return f.ShowDialog(this) == DialogResult.OK ? f.SelectedPath : null;
@@ -274,6 +277,7 @@ public partial class MainForm : Form, IInvoiceView
 
     protected override bool ProcessCmdKey(ref Message m, Keys keys)
     {
+        if(keys==(Keys.Alt|Keys.L)){language.Open();return true;}
         if(keys==(Keys.Alt|Keys.R)&&rs.Enabled)
         {
             ActivateLookup();

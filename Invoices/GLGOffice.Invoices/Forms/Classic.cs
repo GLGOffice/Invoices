@@ -15,7 +15,7 @@ internal static class Classic
     internal static readonly Icon AppIcon=CreateIcon();
     static Icon CreateIcon()
     {
-        using var image=Icons.Get("Items");
+        using var image=Icons.Get("Invoice");
         using var png=new MemoryStream();
         image.Save(png,System.Drawing.Imaging.ImageFormat.Png);
         using var bytes=new MemoryStream();
@@ -60,9 +60,9 @@ partial class MainForm
     readonly Label caption=PaneHeader.Title("");
     readonly RecordState modeBadge=new();
     readonly Panel unlockGap=new(){Dock=DockStyle.Right,Width=6,BackColor=Color.Transparent};
-    readonly Button unlock=Classic.Button("რედაქტირება","Edit",145);
-    readonly Button history=Classic.Button("ისტორია","History",113);
-    readonly ToolStripStatusLabel warning=new(){IsLink=true,Image=Icons.Get("Items"),Visible=false};
+    readonly Button unlock=Classic.Button(L.EditInvoice,"Edit",145);
+    readonly Button history=Classic.Button(L.History,"Time",113);
+    readonly ToolStripStatusLabel warning=new(){IsLink=true,Image=Icons.Get("Warning"),Visible=false};
     bool protectedInvoice;
     bool pending;
     string? activeFile;
@@ -74,10 +74,10 @@ partial class MainForm
     void UpdateHeader(){
         caption.Text="№ "+(fields["Number"].Text.Length>0?fields["Number"].Text:"—")+
             "   •   "+date.Value.ToString("dd.MM.yyyy")+"   •   "+fields["CName"].Text;
-        if(protectedInvoice)modeBadge.Display("მხოლოდ კითხვა",Luna.Slate);
-        else if(pending)modeBadge.Display("შესანახია",Luna.Amber);
-        else if(activeFile==null)modeBadge.Display("ახალი",Luna.Blue);
-        else modeBadge.Display("შენახულია",Luna.Green);
+        if(protectedInvoice)modeBadge.Display(L.ReadOnly,Luna.Slate);
+        else if(pending)modeBadge.Display(L.Unsaved,Luna.Amber);
+        else if(activeFile==null)modeBadge.Display(L.New,Luna.Blue);
+        else modeBadge.Display(L.Saved,Luna.Green);
         hints.SetToolTip(caption,caption.Text);
         history.Enabled=!string.IsNullOrWhiteSpace(fields["CName"].Text)||!string.IsNullOrWhiteSpace(fields["CTaxId"].Text);
         unlockGap.Visible=unlock.Visible=protectedInvoice;
@@ -90,9 +90,9 @@ partial class MainForm
         fileStatus.Padding=new Padding(6,2,4,2);
         workspace.BackColor=Classic.Contrast?SystemColors.AppWorkspace:Color.FromArgb(166,189,217);
         foreach(ToolStrip t in new ToolStrip[]{actions,bar,strip}){t.Renderer=Classic.Renderer;t.Font=Classic.Body;t.ForeColor=Classic.Ink;}
-        bar.AccessibleName="ინვოისის ბრძანებები";
-        actions.AccessibleName="პროდუქციის სტრიქონების ბრძანებები";
-        strip.AccessibleName="ინვოისის მდგომარეობა";
+        bar.AccessibleName=L.InvoiceCommands;
+        actions.AccessibleName=L.LineItemCommands;
+        strip.AccessibleName=L.InvoiceStatus;
         var menu=new MenuStrip{Font=Classic.Body,Renderer=Classic.Renderer};
         MainMenuStrip=menu;
         void MenuGroup(string title,params (Command c,string keys)[] entries){
@@ -106,9 +106,9 @@ partial class MainForm
                 if(keys!="")b.ToolTipText=b.Text+"  ("+keys+")";
             }
         }
-        MenuGroup("ფაილი",(Command.New,"Ctrl+N"),(Command.Open,"Ctrl+O"),(Command.Save,"Ctrl+S"),
+        MenuGroup(L.FileMenu,(Command.New,"Ctrl+N"),(Command.Open,"Ctrl+O"),(Command.Save,"Ctrl+S"),
             (Command.SaveAs,"Ctrl+Shift+S"),(Command.Pdf,"Ctrl+E"),(Command.Preview,"Ctrl+F2"),(Command.Print,"Ctrl+P"));
-        MenuGroup("ინვოისი",(Command.Register,"F8"),(Command.CustomerHistory,"Ctrl+H"),(Command.EditInvoice,""),
+        MenuGroup(L.Invoice,(Command.Register,"F8"),(Command.CustomerHistory,"Ctrl+H"),(Command.EditInvoice,""),
             (Command.Clients,"F3"),(Command.Prices,"F4"),(Command.Profile,""));
         var invoiceMenu=(ToolStripMenuItem)menu.Items[1];
         var lookupItem=new ToolStripMenuItem(LookupLabel,lookupIcon,(_,_)=>ActivateLookup()){ShortcutKeyDisplayString="Alt+R"};
@@ -118,21 +118,22 @@ partial class MainForm
             lookupItem.Text=rs.Text;
             lookupItem.Image=rs.Image;
         };
-        MenuGroup("პროდუქცია",(Command.Pick,"F2"),(Command.Add,"Ctrl+Ins"),(Command.DuplicateRows,"Ctrl+D"),
+        MenuGroup(L.Products,(Command.Pick,"F2"),(Command.Add,"Ctrl+Ins"),(Command.DuplicateRows,"Ctrl+D"),
             (Command.Top,""),(Command.Up,"Alt+↑"),(Command.Down,"Alt+↓"),(Command.Bottom,""),(Command.Delete,"Del"));
-        MenuGroup("მონაცემები",(Command.Cloud,""),(Command.Source,""),(Command.Refresh,""),(Command.Folder,""));
-        var help=new ToolStripMenuItem("დახმარება",Icons.Get("History")){Alignment=ToolStripItemAlignment.Right};
-        help.DropDownItems.Add(new ToolStripMenuItem("კლავიატურის მალსახმობები",Icons.Get("Items"),
+        MenuGroup(L.DataMenu,(Command.Cloud,""),(Command.Source,""),(Command.Refresh,""),(Command.Folder,""));
+        var help=new ToolStripMenuItem(L.Help,Icons.Get("Question")){Alignment=ToolStripItemAlignment.Right};
+        help.DropDownItems.Add(new ToolStripMenuItem(L.KeyboardShortcuts,Icons.Get("Keyboard"),
             (_,_)=>{using var guide=new KeyboardGuide();guide.ShowDialog(this);}){ShortcutKeys=Keys.F1});
         help.DropDownItems.Add(new ToolStripSeparator());
         help.DropDownItems.Add(about);
         menu.Items.Add(help);
+        menu.Items.Add(language);
         var band=new PaneHeader();
         history.Dock=unlock.Dock=DockStyle.Right;
         history.Click+=(_,_)=>Requested(Command.CustomerHistory);
         unlock.Click+=(_,_)=>Requested(Command.EditInvoice);
-        hints.SetToolTip(history,"ამ კლიენტის ინვოისები  (Ctrl+H)");
-        band.Controls.AddRange([caption,Classic.Symbol("File"),modeBadge,
+        hints.SetToolTip(history,L.InvoicesForThisClientCtrlH);
+        band.Controls.AddRange([caption,Classic.Symbol("Invoice"),modeBadge,
             new Panel{Dock=DockStyle.Right,Width=6,BackColor=Color.Transparent},unlock,unlockGap,history]);
         Controls.Add(menu);Controls.Add(band);
         Controls.SetChildIndex(band,1);
