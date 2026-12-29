@@ -351,6 +351,7 @@ partial class MainForm
                 var dialog=Application.OpenForms.Cast<Form>().Single(f=>f.Visible&&f.Text=="GLGOffice • Google Drive");
                 try{
                     shown=true;
+                    Application.DoEvents();
                     var commands=dialog.Controls.OfType<TableLayoutPanel>().Single().Controls.OfType<ToolStrip>().First(c=>c is not StatusStrip);
                     if(commands.Items.Count!=6||!commands.Items[0].Enabled||commands.Items[3].Enabled
                         ||commands.Items.Cast<ToolStripItem>().Any(b=>string.IsNullOrEmpty(b.AccessibleName)||b.Image==null))

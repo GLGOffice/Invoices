@@ -42,7 +42,7 @@ internal sealed class DriveDialog:Form
         report.Text=English?"Sign in to select a Google Drive folder. On first sign-in, choose your desktop OAuth client JSON.":
             "Drive-ის საქაღალდის ასარჩევად შედით ანგარიშში. პირველად შესვლისას აირჩიეთ OAuth-ის დესკტოპ კლიენტის JSON ფაილი.";
         body.ColumnStyles.Add(new ColumnStyle(SizeType.Percent,100));
-        foreach(int h in new[]{36,26,28,0,41,32,128,26})body.RowStyles.Add(new RowStyle(h==0?SizeType.Percent:SizeType.Absolute,h==0?100:h));
+        foreach(int h in new[]{36,35,28,0,41,30,128,26})body.RowStyles.Add(new RowStyle(h==0?SizeType.Percent:SizeType.Absolute,h==0?100:h));
         Controls.Add(body);
         ToolStripButton Tool(string text,string icon,Action action)
         {
@@ -58,7 +58,16 @@ internal sealed class DriveDialog:Form
         browse=Tool((English ? "Drive files" : "Drive ფაილები"),"Browse",()=>Run(Browse));
         folders.AccessibleName=(English ? "Google Drive • Folders" : "Google Drive • საქაღალდეები");
         cancel=Tool((English ? "Cancel" : "გაუქმება"),"Cancel",()=>running?.Cancel());
-        body.Controls.Add(commands);body.Controls.Add(account);body.Controls.Add(full);body.Controls.Add(folders);
+        body.Controls.Add(commands,0,0);
+        var identity=new Panel{Dock=DockStyle.Fill,Margin=Padding.Empty};
+        var local=ButtonFor(English?"Local copies":"ლოკალური ასლები","Folder",()=>{
+            Directory.CreateDirectory(store.Cache);
+            Process.Start(new ProcessStartInfo(store.Cache){UseShellExecute=true});
+        });
+        local.Dock=DockStyle.Right;
+        identity.Controls.AddRange([account,local]);
+        body.Controls.Add(identity,0,1);
+        body.Controls.Add(full,0,2);body.Controls.Add(folders,0,3);
         Button ButtonFor(string text,string icon,Action action)
         {
             var b=new Button{Text=text,AccessibleName=text,Image=iconLoader(icon),UseVisualStyleBackColor=true,TextImageRelation=TextImageRelation.ImageBeforeText,AutoSize=true};
@@ -73,15 +82,16 @@ internal sealed class DriveDialog:Form
             if(folders.SelectedItem is FolderItem item)SelectLibrary(new(){Account=drive.Email,Folder=item.Item.Id,Name=item.Item.Name});
             return Task.CompletedTask;
         }));
-        row.Controls.AddRange([use,name,create,ButtonFor((English ? "Local copies" : "ლოკალური ასლები"),"Browse",()=>Process.Start(new ProcessStartInfo(store.Cache){UseShellExecute=true}))]);
-        body.Controls.Add(row);
-        body.Controls.Add(new Label{Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleLeft,Text=(English ? "XML ↔ Drive     •     Invoices, clients, categories and prices     •     No automatic deletion" : "XML ↔ Drive   •   ინვოისები, კლიენტები, კატეგორიები და ფასები   •   წაშლის გარეშე")});
-        body.Controls.Add(report);
-        var foot=new StatusStrip();foot.Items.Add(status);body.Controls.Add(foot);
+        row.Controls.AddRange([use,name,create]);
+        body.Controls.Add(row,0,4);
+        body.Controls.Add(new Label{Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleLeft,Text=(English ? "XML ↔ Drive     •     Invoices, clients, categories and prices     •     No automatic deletion" : "XML ↔ Drive   •   ინვოისები, კლიენტები, კატეგორიები და ფასები   •   წაშლის გარეშე")},0,5);
+        body.Controls.Add(report,0,6);
+        var foot=new StatusStrip();foot.Items.Add(status);body.Controls.Add(foot,0,7);
         folders.DoubleClick+=(_,_)=>use.PerformClick();
         FormClosing+=(_,e)=>{if(running!=null){e.Cancel=true;closePending=true;running.Cancel();}};
         FormClosed+=(_,_)=>drive.Dispose();
-        Shown+=(_,_)=>{PaintState();if(drive.Configured)Login();};
+        Load+=(_,_)=>PaintState();
+        Shown+=(_,_)=>{if(drive.Configured)Login();};
     }
     record FolderItem(Entry Item)
     {
@@ -100,6 +110,7 @@ internal sealed class DriveDialog:Form
             body.SuspendLayout();
             try{
                 folders.Visible=row.Visible=connected;
+                body.RowStyles[3].SizeType=connected?SizeType.Percent:SizeType.Absolute;
                 body.RowStyles[3].Height=connected?100:0;
                 body.RowStyles[4].Height=connected?LogicalToDeviceUnits(41):0;
                 body.RowStyles[6].SizeType=connected?SizeType.Absolute:SizeType.Percent;
