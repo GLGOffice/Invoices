@@ -8,6 +8,66 @@ on:
 permissions:
   contents: read
 jobs:
+  cleanup:
+    if: github.ref == 'refs/heads/ui/classic-suite' && github.event_name == 'push' && github.repository == 'GLGOffice/Invoices'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Remove reviewed screenshot attachments from existing prereleases
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | .tag_name as $tag | .assets[] | [.id, .name, $tag] | @tsv' > assets.tsv
+          while read -r id name tag; do
+            [[ "$name" =~ ^(Invoices(-[A-Za-z0-9]+)?|Android)\.png$ ]] || exit 1
+            grep -Fxq "$(printf '%s\t%s\t%s' "$id" "$name" "$tag")" assets.tsv || continue
+            echo "Removing $tag/$name ($id)"
+            gh api --method DELETE "repos/$GITHUB_REPOSITORY/releases/assets/$id"
+          done <<'LIST'
+          960397396 Invoices-2019.png v1.0.0-beta.7
+          960397399 Invoices-Clients.png v1.0.0-beta.7
+          960397456 Invoices-Compact.png v1.0.0-beta.7
+          960397457 Invoices-CompactLookup.png v1.0.0-beta.7
+          960397459 Invoices-Editing.png v1.0.0-beta.7
+          960397460 Invoices-Empty.png v1.0.0-beta.7
+          960397499 Invoices-History.png v1.0.0-beta.7
+          960397504 Invoices-LargeLookup.png v1.0.0-beta.7
+          960397511 Invoices-LookupCancel.png v1.0.0-beta.7
+          960397509 Invoices-Marked.png v1.0.0-beta.7
+          960397545 Invoices-Narrow2019.png v1.0.0-beta.7
+          960397549 Invoices-NarrowCompact.png v1.0.0-beta.7
+          960397551 Invoices-NarrowItems.png v1.0.0-beta.7
+          960397552 Invoices-Payment.png v1.0.0-beta.7
+          960397599 Invoices-Products.png v1.0.0-beta.7
+          960397598 Invoices-Register.png v1.0.0-beta.7
+          960397602 Invoices-Search.png v1.0.0-beta.7
+          960397603 Invoices-Small.png v1.0.0-beta.7
+          960397655 Invoices-Stock.png v1.0.0-beta.7
+          960397657 Invoices-Variants.png v1.0.0-beta.7
+          959016219 Invoices-2019.png v1.0.0-beta.6
+          959016220 Invoices-Clients.png v1.0.0-beta.6
+          959016288 Invoices-Compact.png v1.0.0-beta.6
+          959016298 Invoices-Editing.png v1.0.0-beta.6
+          959016299 Invoices-Empty.png v1.0.0-beta.6
+          959016349 Invoices-History.png v1.0.0-beta.6
+          959016358 Invoices-Marked.png v1.0.0-beta.6
+          959016359 Invoices-Payment.png v1.0.0-beta.6
+          959016366 Invoices-Products.png v1.0.0-beta.6
+          959016411 Invoices-Register.png v1.0.0-beta.6
+          959016427 Invoices-Search.png v1.0.0-beta.6
+          959016432 Invoices-Small.png v1.0.0-beta.6
+          959016461 Invoices-Stock.png v1.0.0-beta.6
+          959016474 Invoices-Variants.png v1.0.0-beta.6
+          948912565 Invoices-2019.png v1.0.0-beta.5
+          948912564 Invoices-Compact.png v1.0.0-beta.5
+          947649898 Android.png v1.0.0-beta.4
+          947649895 Invoices-2019.png v1.0.0-beta.4
+          947649899 Invoices-Compact.png v1.0.0-beta.4
+          LIST
   build:
     runs-on: windows-latest
     outputs:
@@ -41,7 +101,8 @@ jobs:
         run: |
           $v = "${{ steps.version.outputs.version }}"
           New-Item -Type Directory artifacts/dist | Out-Null
-          Move-Item Invoices-*.png artifacts/dist/
+          New-Item -Type Directory artifacts/screens | Out-Null
+          Move-Item Invoices-*.png artifacts/screens/
           Move-Item Invoices-*.pdf artifacts/dist/
           Copy-Item README.md,CHANGELOG.md,Screens.md,Design.md artifacts/app/
           Copy-Item DRIVE.md,CREDITS.txt artifacts/app/
@@ -49,6 +110,12 @@ jobs:
           Compress-Archive artifacts/app/* "artifacts/dist/GLGOffice.Invoices-$v-win-x64.zip"
           Get-ChildItem artifacts/dist -File | ForEach-Object { "$((Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower())  $($_.Name)" } | Set-Content -Encoding ascii artifacts/SHA256SUMS
           Move-Item artifacts/SHA256SUMS artifacts/dist/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Invoices-screens
+          path: artifacts/screens/*.png
+          retention-days: 7
+          if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
           name: Invoices-${{ steps.version.outputs.version }}-win-x64
@@ -77,8 +144,13 @@ jobs:
           tag="v$VERSION"
           if gh release view "$tag" >/dev/null 2>&1; then echo "Version already exists"; exit 0; fi
           (cd dist && sha256sum --check SHA256SUMS)
+          if find dist -type f -iregex '.*\.\(png\|jpe?g\|gif\|webp\)' | grep -q .; then
+            echo 'Screenshots belong in the CI artifact only.'
+            exit 1
+          fi
           awk -v version="$VERSION" '/^## / {keep=($2==version);next} keep {print}' CHANGELOG.md > notes.md
           grep -q '[[:alnum:]]' notes.md
           flags=()
           if [[ "$VERSION" == *-* ]]; then flags+=(--prerelease --latest=false); else flags+=(--verify-tag); fi
           gh release create "$tag" dist/* --target "$GITHUB_SHA" --title "GLGOffice.Invoices $VERSION" --notes-file notes.md "${flags[@]}"
+
