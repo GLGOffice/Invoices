@@ -67,6 +67,7 @@ public interface IInvoiceView
 
 public sealed class InvoicePresenter
 {
+    static bool English=>System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName=="en";
     IInvoiceView view;
     readonly IInvoiceStorage documents;
     readonly IProductCatalog products;
@@ -143,7 +144,7 @@ public sealed class InvoicePresenter
     }
 
     void Update() => view.Status(filename, dirty, store.DriveCatalogName??paths.Catalog, catalog.Count, paths.PdfRoot);
-    public bool MayClose() => !dirty || view.Confirm((System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName=="en" ? "Discard unsaved changes?" : "გაუქმდეს შეუნახავი ცვლილებები?"));
+    public bool MayClose() => !dirty || view.Confirm((English ? "Discard unsaved changes?" : "გაუქმდეს შეუნახავი ცვლილებები?"));
     void Show(InvoiceType bill, string? file)
     {
         var hash=file==null?null:Workspace.Hash(File.ReadAllBytes(file));
@@ -163,7 +164,7 @@ public sealed class InvoicePresenter
         var entry=choice.Entry;
         using var source=new FileStream(entry.Path,FileMode.Open,FileAccess.Read,FileShare.Read);
         if(Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(source))!=entry.Revision)
-            throw new IOException((System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName=="en" ? "The invoice changed. Reopen the register." : "ინვოისი შეიცვალა. ხელახლა გახსენით ჟურნალი."));
+            throw new IOException((English ? "The invoice changed. Reopen the register." : "ინვოისი შეიცვალა. ხელახლა გახსენით ჟურნალი."));
         var invoice=documents.Open(entry.Path);
         if(!MayClose())return;
         if(!choice.Copy){Show(invoice,entry.Path);return;}
@@ -214,7 +215,7 @@ public sealed class InvoicePresenter
     bool AcceptStock(InvoiceType bill)
     {
         var warnings=store.Stock.Warnings(bill.Items).Values.Distinct().ToList();
-        return warnings.Count==0||view.Confirm(string.Join(Environment.NewLine,warnings.Take(8))+(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName=="en" ? "\nContinue?" : "\nგავაგრძელოთ?"));
+        return warnings.Count==0||view.Confirm(string.Join(Environment.NewLine,warnings.Take(8))+(English ? "\nContinue?" : "\nგავაგრძელოთ?"));
     }
 
     void Run(Command c)
@@ -229,7 +230,7 @@ public sealed class InvoicePresenter
                     Browse(c==Command.CustomerHistory);
                     break;
                 case Command.EditInvoice:
-                    if(locked && view.Confirm((System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName=="en" ? "This invoice is protected. Allow editing?" : "ინვოისი დაცულია. ნამდვილად გსურთ რედაქტირება?")))
+                    if(locked && view.Confirm((English ? "This invoice is protected. Allow editing?" : "ინვოისი დაცულია. ნამდვილად გსურთ რედაქტირება?")))
                     { locked=false;view.Lock(false); }
                     break;
                 case Command.Prices:view.EditPrices(store);break;
@@ -237,7 +238,7 @@ public sealed class InvoicePresenter
                 case Command.Pdf:
                     var pdf=view.ReadInvoice();Documents.Check(pdf);if(AcceptStock(pdf))view.ExportPdf(pdf);break;
                 case Command.Cloud:
-                    if(dirty){view.Error((System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName=="en" ? "Save your changes first." : "ჯერ შეინახეთ ცვლილებები."));break;}
+                    if(dirty){view.Error((English ? "Save your changes first." : "ჯერ შეინახეთ ცვლილებები."));break;}
                     var prior=store.Cache;
                     store.DriveInvoice=null;
                     store.DriveProducts=null;
@@ -273,10 +274,10 @@ public sealed class InvoicePresenter
                     if (target != null)
                     {
                         if(!target.EndsWith(".xml",StringComparison.OrdinalIgnoreCase))throw new IOException("XML only");
-                        if(Workspace.Reserved(Path.GetFileName(target)))throw new IOException((System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName=="en" ? "Clients.xml — Protected file" : "Clients.xml — დაცული ფაილი"));
+                        if(Workspace.Reserved(Path.GetFileName(target)))throw new IOException((English ? "Clients.xml — Protected file" : "Clients.xml — დაცული ფაილი"));
                         if(string.Equals(target,filename,StringComparison.OrdinalIgnoreCase) && File.Exists(target)&&Workspace.Hash(File.ReadAllBytes(target))!=loadedHash)
-                            throw new IOException((System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName=="en" ? "The file changed. Save under another name." : "ფაილი შეიცვალა. შეინახეთ სხვა სახელით."));
-                        if(copyDraft&&File.Exists(target))throw new IOException((System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName=="en" ? "Choose a new file name for the copy." : "ასლისთვის აირჩიეთ ახალი ფაილის სახელი."));
+                            throw new IOException((English ? "The file changed. Save under another name." : "ფაილი შეიცვალა. შეინახეთ სხვა სახელით."));
+                        if(copyDraft&&File.Exists(target))throw new IOException((English ? "Choose a new file name for the copy." : "ასლისთვის აირჩიეთ ახალი ფაილის სახელი."));
                         if(copyDraft)documents.Create(target,bill);
                         else documents.Save(target,bill);
                         copyDraft=false;
@@ -288,7 +289,7 @@ public sealed class InvoicePresenter
 
                     break;
                 case Command.Profile:
-                    if (view.Confirm((System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName=="en" ? "Use this seller, bank and note on new invoices?" : "შენახული გამყიდველი, ბანკი და შენიშვნა გამოიყენოთ ახალ ინვოისებში?")))
+                    if (view.Confirm((English ? "Use this seller, bank and note on new invoices?" : "შენახული გამყიდველი, ბანკი და შენიშვნა გამოიყენოთ ახალ ინვოისებში?")))
                     {
                         var b = view.ReadInvoice();
                         Documents.Write(profile, new Profile { Supplier = b.Supplier, BankDetails = b.BankDetails, Note = b.Note });
@@ -342,7 +343,7 @@ public sealed class InvoicePresenter
         var indices = view.Selection;
         if (c == Command.Delete)
         {
-            if (indices.Length > 0 && view.Confirm((System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName=="en" ? $"Delete {indices.Length} selected row(s)?" : $"წაიშალოს {indices.Length} სტრიქონი?")))
+            if (indices.Length > 0 && view.Confirm((English ? $"Delete {indices.Length} selected row(s)?" : $"წაიშალოს {indices.Length} სტრიქონი?")))
             {
                 view.RemoveRows(indices);
                 dirty = true;

@@ -97,6 +97,7 @@ partial class MainForm
         if(!warning.Visible||grid.Rows[0].ErrorText=="")throw new InvalidOperationException("Stock status missing");
         CaptureWindow(this,"Stock");
         StockChanged(new StockIndex([]));
+        VerifyOfflineDrive();
         VerifyRegister();
         VerifyPickers();
         using(var picker=new RegistryDialog("დემო",key=>Icons.Get(key),Classic.AppIcon)){
@@ -340,6 +341,32 @@ partial class MainForm
             picker.Close();
         }
     }
+    void VerifyOfflineDrive()
+    {
+        var temp=Directory.CreateTempSubdirectory();
+        Exception? failure=null;
+        bool shown=false;
+        try{
+            BeginInvoke(new Action(()=>{
+                var dialog=OwnedForms.Single(f=>f.Visible);
+                try{
+                    shown=true;
+                    var commands=dialog.Controls.OfType<TableLayoutPanel>().Single().Controls.OfType<ToolStrip>().First(c=>c is not StatusStrip);
+                    if(commands.Items.Count!=6||!commands.Items[0].Enabled||commands.Items[3].Enabled
+                        ||commands.Items.Cast<ToolStripItem>().Any(b=>string.IsNullOrEmpty(b.AccessibleName)||b.Image==null))
+                        throw new InvalidOperationException("Offline Drive commands");
+                    CaptureWindow(dialog,"Drive");
+                    dialog.Size=dialog.MinimumSize;Application.DoEvents();
+                    if(commands.Items.Cast<ToolStripItem>().Any(b=>b.Placement!=ToolStripItemPlacement.Main))
+                        throw new InvalidOperationException("Drive toolbar overflow");
+                }catch(Exception e){failure=e;}
+                finally{dialog.Close();}
+            }));
+            Manage(new Workspace(temp.FullName));
+            if(!shown||failure!=null)throw new InvalidOperationException("Offline Drive dialog",failure);
+        }finally{temp.Delete(true);}
+    }
+
     void VerifyRegister(){
         var temp=Directory.CreateTempSubdirectory("Invoices-");
         try{
