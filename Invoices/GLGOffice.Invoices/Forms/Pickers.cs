@@ -145,7 +145,7 @@ internal sealed class CustomerPicker:PickerWindow
         foreach(var combo in new[]{Addresses,Contacts}){
             panel.RowStyles.Add(new RowStyle(SizeType.Percent,50));
             panel.Controls.Add(new Label{Text=combo.AccessibleName,Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleLeft,
-                ForeColor=Classic.Ink,Image=Icons.Get(i==0?"Browse":"Client"),ImageAlign=ContentAlignment.MiddleRight},0,i);
+                ForeColor=Classic.Ink,Image=Icons.Get(i==0?"Address":"Contact"),ImageAlign=ContentAlignment.MiddleRight},0,i);
             panel.Controls.Add(combo,1,i++);
         }
         BottomPane.Height=78;BottomPane.Controls.Add(panel);

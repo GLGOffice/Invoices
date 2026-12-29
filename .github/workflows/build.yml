@@ -47,8 +47,11 @@ jobs:
         run: |
           $v = "${{ steps.version.outputs.version }}"
           New-Item -Type Directory artifacts/dist | Out-Null
-          Move-Item Invoices-*.pdf artifacts/dist/
-          Copy-Item README.md,CHANGELOG.md,Screens.md,Design.md artifacts/app/
+          # Generated proofs stay on the runner and never enter a release.
+          foreach ($theme in @('2019','Compact')) {
+            if ((Get-Item "Invoices-$theme.pdf" -ErrorAction Stop).Length -lt 1024) { throw 'Invalid proof' }
+          }
+          Copy-Item README.md,CHANGELOG.md,Design.md artifacts/app/
           Copy-Item DRIVE.md,CREDITS.txt artifacts/app/
           Copy-Item Core/Assets/*license.txt artifacts/app/
           Compress-Archive artifacts/app/* "artifacts/dist/GLGOffice.Invoices-$v-win-x64.zip"
@@ -88,12 +91,11 @@ jobs:
           tag="v$VERSION"
           if gh release view "$tag" >/dev/null 2>&1; then echo "Version already exists"; exit 0; fi
           (cd dist && sha256sum --check SHA256SUMS)
-          if find dist -type f -iregex '.*\.\(png\|jpe?g\|gif\|webp\)' | grep -q .; then
-            echo 'Screenshots belong in the CI artifact only.'
-            exit 1
-          fi
+          package="dist/GLGOffice.Invoices-$VERSION-win-x64.zip"
+          test -f "$package"
+          test "$(find dist -type f | wc -l)" -eq 2
           awk -v version="$VERSION" '/^## / {keep=($2==version);next} keep {print}' CHANGELOG.md > notes.md
           grep -q '[[:alnum:]]' notes.md
           flags=()
           if [[ "$VERSION" == *-* ]]; then flags+=(--prerelease --latest=false); else flags+=(--verify-tag); fi
-          gh release create "$tag" dist/* --target "$GITHUB_SHA" --title "GLGOffice.Invoices $VERSION" --notes-file notes.md "${flags[@]}"
+          gh release create "$tag" "$package" dist/SHA256SUMS --target "$GITHUB_SHA" --title "GLGOffice.Invoices $VERSION" --notes-file notes.md "${flags[@]}"

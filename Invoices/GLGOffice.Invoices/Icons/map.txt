@@ -45,3 +45,5 @@ Find=magnifier
 Time=time
 Register=application_view_detail
 Invoice=page_white_edit
+Address=house
+Contact=user

@@ -245,7 +245,14 @@ try
         Test(!view.Locked&&view.Dirty&&view.Bill.Date==DateTime.Today&&view.Bill.Number==""&&
             view.Bill.Items[0].UnitPrice==original.Items[0].UnitPrice&&view.Bill.BankDetails.Bank==original.BankDetails.Bank,
             "Repeat as a fresh draft retaining prices and bank");
-        view.Answer=false;view.Send(Command.Register);
+        var oldView=view;
+        view=new TestView{Bill=oldView.Bill,Target=oldView.Target,Folder=oldView.Folder,
+            Choice=oldView.Choice,Dirty=oldView.Dirty,Answer=false};
+        presenter.Attach(view);
+        oldView.Send(Command.New);
+        Test(!presenter.MayClose()&&ReferenceEquals(oldView.Bill,view.Bill)&&view.Dirty,
+            "Changing UI detaches the old view and preserves the unsaved copy");
+        view.Send(Command.Register);
         Test(view.Dirty&&view.Bill.Number=="","Declining to discard preserves previous draft");
         view.Answer=true;
         view.Bill.Number="01003";view.Target=archive;view.Send(Command.Save);
