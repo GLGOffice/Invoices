@@ -27,7 +27,7 @@ internal abstract class PickerWindow:Form
         var reset=Classic.Button(L.Clear,"Cancel",130);reset.Dock=DockStyle.Right;
         reset.Click+=(_,_)=>{Query.Clear();Query.Focus();};
         filter.Controls.AddRange([Query,new Panel{Width=6,Dock=DockStyle.Right},reset,
-            new Label{Image=Icons.Get("Preview"),ImageAlign=ContentAlignment.MiddleLeft,TextAlign=ContentAlignment.MiddleRight,
+            new Label{Image=Icons.Get("Find"),ImageAlign=ContentAlignment.MiddleLeft,TextAlign=ContentAlignment.MiddleRight,
                 Text=L.FindPrefix,Width=79,Dock=DockStyle.Left}]);
         var buttons=new Panel{Dock=DockStyle.Bottom,Height=45,Padding=new Padding(8,7,7,7)};
         var close=Classic.Button(L.Cancel,"Cancel",122);

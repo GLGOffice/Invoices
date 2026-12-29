@@ -40,8 +40,8 @@ partial class MainForm
             }
             foreach (DataGridViewColumn col in old.grid.Columns)
                 grid.Columns[col.Index].HeaderCell.SortGlyphDirection = col.HeaderCell.SortGlyphDirection;
-            if (old.grid.CurrentCell is { } cell)
-                grid.CurrentCell = grid.Rows[cell.RowIndex].Cells[cell.ColumnIndex];
+            if (old.grid.CurrentCell is { } activeCell)
+                grid.CurrentCell = grid.Rows[activeCell.RowIndex].Cells[activeCell.ColumnIndex];
             grid.ClearSelection();
             foreach (int row in old.Selection) grid.Rows[row].Selected = true;
             DirectoryPath(old.library);

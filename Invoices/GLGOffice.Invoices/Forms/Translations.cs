@@ -154,7 +154,6 @@ internal static class L
     internal static string Source => English ? "Source" : "წყარო";
     internal static string StartDate => English ? "Start date" : "საწყისი თარიღი";
     internal static string Stock => English ? "Stock" : "ნაშთი";
-    internal static string TaxNumber => English ? "VAT ID" : "ს/კ";
     internal static string TheRegisterIsEmptySaveAnInvoice => English ? "The register is empty. Save an invoice or use Google Drive." : "ჟურნალი ცარიელია. შეინახეთ ინვოისი ან გამოიყენეთ Google Drive.";
     internal static string ThisClient => English ? "This client" : "ეს კლიენტი";
     internal static string Total => English ? "Total, ₾" : "ჯამი, ₾";
