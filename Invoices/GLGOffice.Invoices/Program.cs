@@ -28,7 +28,7 @@ internal static class Program
         var form=provider.GetRequiredService<MainForm>();
         if(args.Contains("--ui-smoke"))
         {
-            try{form.VerifyEditor();return 0;}
+            try{form.VerifyEditor();MainForm.VerifyLanguageSwitch(()=>ActivatorUtilities.CreateInstance<MainForm>(provider));return 0;}
             catch(Exception ex){Console.Error.WriteLine(ex);File.WriteAllText("ui-error.txt",ex.ToString());return 1;}
         }
         var presenter=provider.GetRequiredService<InvoicePresenter>();

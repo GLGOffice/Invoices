@@ -6,6 +6,39 @@ namespace GLGOffice.Invoices.Forms;
 
 partial class MainForm
 {
+    internal static void VerifyLanguageSwitch(Func<MainForm> factory)
+    {
+        bool english = L.English;
+        using var first = factory();
+        using var session = Session(first,"",factory,null);
+        first.checking=true;
+        first.Show();
+        first.appearance.SelectedIndex=1;
+        first.Display(Sample(0));
+        first.Lock(true);
+        first.Status("Demo.xml",false,null,0,null);
+        first.language.DropDownItems[english?"ka":"en"]!.PerformClick();
+        Application.DoEvents();
+        if (session.MainForm is not MainForm next || next==first || english==L.English ||
+            next.appearance.SelectedIndex!=1 || next.activeFile!="Demo.xml" || !next.grid.ReadOnly ||
+            next.rs.Enabled || !next.fields["CName"].ReadOnly || next.ReadInvoice().Items.Count!=3 ||
+            next.buttons[Command.Save].Text!=(english?"შენახვა":"Save") ||
+            next.overlays["DateLabel"].Text!=(english?"თარიღი":"Date"))
+            throw new InvalidOperationException("Language change lost protected invoice or commands");
+        next.Lock(false);
+        next.fields["CName"].Text="სახელი";
+        next.grid.Rows[1].Cells[3].Value="unfinished";
+        next.grid.CurrentCell=next.grid.Rows[1].Cells[3];
+        next.Status(null,true,null,14,null);
+        next.language.DropDownItems[english?"en":"ka"]!.PerformClick();
+        Application.DoEvents();
+        if (session.MainForm is not MainForm final || final==next || english!=L.English ||
+            final.fields["CName"].Text!="სახელი" || final.grid.ReadOnly || final.grid.CurrentCell?.RowIndex!=1 ||
+            Value(final.grid.Rows[1],3)!="unfinished" || !final.pending || !final.warning.Visible ||
+            final.appearance.SelectedIndex!=1)
+            throw new InvalidOperationException("Language change lost a draft or its invalid row");
+    }
+
     bool checking;
     internal void VerifyEditor()
     {
@@ -53,6 +86,9 @@ partial class MainForm
         if(!grid.Visible||workspace.Top<bar.Bottom||MainMenuStrip!.Bottom>bar.Top)
             throw new InvalidOperationException("Command bars overlap");
         Status(null,true,null,14,null);
+        var languageKey = new Message();
+        if (!ProcessCmdKey(ref languageKey,Keys.Alt|Keys.L)) throw new InvalidOperationException("Language shortcut");
+        language.CheckAndCapture(this,"Invoices");
         VerifyLookupLayout();
         grid.CurrentCell=grid.Rows[1].Cells[3];
         grid.Focus();grid.BeginEdit(true);

@@ -30,6 +30,26 @@ internal sealed class LanguageMenu : ToolStripDropDownButton
         DropDownItems.OfType<ToolStripMenuItem>().Single(i => i.Checked).Select();
     }
 
+    internal void CheckAndCapture(Form owner, string name)
+    {
+        Application.DoEvents();
+        if (!DropDown.Visible || Placement != ToolStripItemPlacement.Main ||
+            Owner!.Items.Cast<ToolStripItem>().Any(item => item != this && item.Available && item.Bounds.IntersectsWith(Bounds)))
+            throw new InvalidOperationException("Hidden or overlapping language selector");
+        if (DropDownItems.Count != 2 || DropDownItems.OfType<ToolStripMenuItem>().Count(item => item.Checked) != 1 ||
+            DropDownItems[L.English ? "en" : "ka"] is not ToolStripMenuItem { Checked:true })
+            throw new InvalidOperationException("Wrong language selection");
+
+        using var image = new Bitmap(owner.Width, owner.Height);
+        owner.DrawToBitmap(image, new Rectangle(Point.Empty, owner.Size));
+        var bounds = DropDown.Bounds;
+        bounds.Offset(-owner.Left, -owner.Top);
+        if (!new Rectangle(Point.Empty,owner.Size).Contains(bounds)) throw new InvalidOperationException("Language popup is outside the test window.");
+        DropDown.DrawToBitmap(image, bounds);
+        image.Save(name + "-Language.png", System.Drawing.Imaging.ImageFormat.Png);
+        HideDropDown();
+    }
+
     internal static void Use(string code)
     {
         CultureInfo.DefaultThreadCurrentUICulture = CultureInfo.GetCultureInfo(code == "en" ? "en-GB" : "ka-GE");
@@ -95,6 +115,7 @@ internal sealed class LanguageSession<T> : ApplicationContext where T : Form
         {
             LanguageMenu.Use(previous);
             next?.Dispose();
+            if (file.Length == 0) throw;
             MessageBox.Show(old, e.Message, old.Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return;
         }

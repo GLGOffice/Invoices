@@ -34,7 +34,8 @@ partial class MainForm
             sort.SelectedIndex = old.sort.SelectedIndex;
             foreach (DataGridViewRow row in old.grid.Rows)
             {
-                int i = grid.Rows.Add(row.Cells.Cast<DataGridViewCell>().Select(c => c.Value).ToArray());
+                int i = grid.Rows.Add();
+                foreach (DataGridViewCell cell in row.Cells) grid.Rows[i].Cells[cell.ColumnIndex].Value = cell.Value;
                 grid.Rows[i].Tag = row.Tag;
             }
             foreach (DataGridViewColumn col in old.grid.Columns)
@@ -49,7 +50,8 @@ partial class MainForm
             Status(old.activeFile, old.pending, old.activeSource, old.productCount, old.pdfFolder);
             SelectionStatus();
             PlaceFields();
-            if (old.grid.FirstDisplayedScrollingRowIndex is int top && top >= 0 && top < grid.RowCount)
+            int top = old.grid.FirstDisplayedScrollingRowIndex;
+            if (top >= 0 && top < grid.RowCount)
                 grid.FirstDisplayedScrollingRowIndex = top;
             var scroll = old.workspace.AutoScrollPosition;
             workspace.AutoScrollPosition = new Point(-scroll.X, -scroll.Y);
