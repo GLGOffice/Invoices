@@ -205,7 +205,9 @@ internal sealed class TaxpayerDialog : Form
     {
         if (sizing || table.Width < 100 || !IsHandleCreated) return;
         sizing = true;
+        int measuredWidth = table.Width;
         try {
+            table.PerformLayout();
             var widths = table.GetColumnWidths();
             int total = table.RowCount+1;
             table.SuspendLayout();
@@ -222,10 +224,14 @@ internal sealed class TaxpayerDialog : Form
                 total += height;
             }
             table.Height = total;
+            viewport.AutoScrollMinSize = new Size(0,total);
         } finally {
             table.ResumeLayout(true);
             sizing = false;
         }
+        // Showing a scrollbar narrows the available columns. Remeasure any
+        // newly wrapped text before the user can scroll to the last field.
+        if (table.Width < measuredWidth) FitRows();
     }
 
     protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
@@ -233,6 +239,7 @@ internal sealed class TaxpayerDialog : Form
         // The read-only invoice table has no tab stops. Keep scrolling available
         // when the focus is on a footer button or a comparison checkbox.
         if (viewport.VerticalScroll.Visible) {
+            viewport.PerformLayout();
             int page = Math.Max(1,viewport.ClientSize.Height-LogicalToDeviceUnits(30));
             int y = -viewport.AutoScrollPosition.Y;
             int bottom = Math.Max(0,table.Height-viewport.ClientSize.Height);
@@ -258,7 +265,7 @@ internal sealed class TaxpayerDialog : Form
             var message = new Message();
             if (!ProcessCmdKey(ref message,Keys.End) || table.Bottom>viewport.ClientSize.Height ||
                 !ProcessCmdKey(ref message,Keys.Home) || table.Top!=0)
-                throw new InvalidOperationException($"RS.ge keyboard scrolling failed at {table.Bounds} in {viewport.ClientSize}");
+                throw new InvalidOperationException($"RS.ge keyboard scrolling failed at {table.Bounds} in {viewport.ClientSize} with {viewport.DisplayRectangle} and {viewport.AutoScrollMinSize}");
         }
         var widths = table.GetColumnWidths();
         if (widths.Any(w=>w<=0) || viewport.HorizontalScroll.Visible)
