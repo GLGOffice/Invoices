@@ -31,6 +31,7 @@ internal sealed class TaxpayerDialog : Form
     internal IReadOnlyDictionary<TaxpayerField, CheckBox> Choices => choices;
     internal TaxpayerField[] Selected => choices.Where(p => p.Value.Checked).Select(p => p.Key).ToArray();
     internal readonly Button Apply;
+    readonly Func<string,bool> confirmReplacement;
     readonly Button clear, blanks;
     readonly ToolTip hints = new();
     readonly List<Image> images = [];
@@ -46,14 +47,18 @@ internal sealed class TaxpayerDialog : Form
         return raw;
     }
 
-    internal TaxpayerDialog(TaxpayerReview source, Func<string, Image> icon, Icon appIcon)
+    internal TaxpayerDialog(TaxpayerReview source, Func<string, Image> icon, Icon appIcon,
+        Func<string,bool>? confirmReplacement = null)
     {
         review = source;
         bool invoice = source.InvoiceOnly;
         Icon = appIcon;
         Text = L.LookupLabel;
         Font = Luna.Body;
+        AutoScaleDimensions = new SizeF(96,96);
         AutoScaleMode = AutoScaleMode.Dpi;
+        this.confirmReplacement = confirmReplacement ?? (prompt => MessageBox.Show(this, prompt, Text, MessageBoxButtons.YesNo,
+            MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) == DialogResult.Yes);
         StartPosition = FormStartPosition.CenterParent;
         MinimizeBox = ShowInTaskbar = false;
         ForeColor = Luna.Ink;
@@ -176,6 +181,16 @@ internal sealed class TaxpayerDialog : Form
         var frame = new Panel { Dock = DockStyle.Fill, Padding = new Padding(8,0,8,7), TabIndex = 0 };
         frame.Controls.Add(viewport);
         Controls.AddRange([frame,hint,heading,footer]);
+        // Size the rows before the first modal paint. Shown can be queued
+        // behind a caller's BeginInvoke when entering a nested message loop.
+        Load += (_,_) => {
+            FitRows();
+            // Leave room for long additional statuses without losing the footer
+            // on a small screen. Resizing after the first paint is user-controlled.
+            int space = Screen.FromControl(this).WorkingArea.Height-Height-LogicalToDeviceUnits(24);
+            int needed = table.Height-viewport.ClientSize.Height;
+            if (needed>0 && space>0) Height += Math.Min(space,needed);
+        };
         table.SizeChanged += (_,_) => FitRows();
         Shown += (_,_) => {
             FitRows();
@@ -195,11 +210,11 @@ internal sealed class TaxpayerDialog : Form
             int total = table.RowCount+1;
             table.SuspendLayout();
             for (int row=0; row<table.RowCount; row++) {
-                int height = LogicalToDeviceUnits(row==0 ? 29 : 32);
+                int height = LogicalToDeviceUnits(row==0 ? 27 : 30);
                 for (int col=0; col<widths.Length; col++) {
                     if (table.GetControlFromPosition(col,row) is not Label cell) continue;
                     int w = Math.Max(1,widths[col]-cell.Padding.Horizontal-LogicalToDeviceUnits(3));
-                    var size = TextRenderer.MeasureText(cell.Text,cell.Font,new Size(w,0),
+                    var size = TextRenderer.MeasureText(cell.Text,cell.Font,new Size(w,int.MaxValue),
                         TextFormatFlags.WordBreak|TextFormatFlags.NoPrefix|TextFormatFlags.TextBoxControl);
                     height = Math.Max(height,size.Height+LogicalToDeviceUnits(8));
                 }
@@ -213,9 +228,38 @@ internal sealed class TaxpayerDialog : Form
         }
     }
 
-    // Used by both native UI smoke suites at normal and minimum window sizes.
-    internal void CheckLayout()
+    protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
     {
+        // The read-only invoice table has no tab stops. Keep scrolling available
+        // when the focus is on a footer button or a comparison checkbox.
+        if (viewport.VerticalScroll.Visible) {
+            int page = Math.Max(1,viewport.ClientSize.Height-LogicalToDeviceUnits(30));
+            int y = -viewport.AutoScrollPosition.Y;
+            int bottom = Math.Max(0,table.Height-viewport.ClientSize.Height);
+            switch (keyData) {
+                case Keys.PageDown: y += page; break;
+                case Keys.PageUp: y -= page; break;
+                case Keys.Home: y = 0; break;
+                case Keys.End: y = bottom; break;
+                default: return base.ProcessCmdKey(ref msg,keyData);
+            }
+            viewport.AutoScrollPosition = new Point(0,Math.Clamp(y,0,bottom));
+            return true;
+        }
+        return base.ProcessCmdKey(ref msg,keyData);
+    }
+
+    // Used by both native UI smoke suites at normal and minimum window sizes.
+    internal void CheckLayout(bool compact = false)
+    {
+        if (!compact && table.Height>viewport.ClientSize.Height)
+            throw new InvalidOperationException($"RS.ge default view cuts off the table at {viewport.ClientSize.Height}/{table.Height}");
+        if (compact) {
+            var message = new Message();
+            if (!ProcessCmdKey(ref message,Keys.End) || table.Bottom>viewport.ClientSize.Height ||
+                !ProcessCmdKey(ref message,Keys.Home) || table.Top!=0)
+                throw new InvalidOperationException($"RS.ge keyboard scrolling failed at {table.Bounds} in {viewport.ClientSize}");
+        }
         var widths = table.GetColumnWidths();
         if (widths.Any(w=>w<=0) || viewport.HorizontalScroll.Visible)
             throw new InvalidOperationException($"RS.ge comparison width {string.Join(",",widths)}");
@@ -255,10 +299,9 @@ internal sealed class TaxpayerDialog : Form
             var selected = Selected;
             var replace = review.Rows.Where(r=>selected.Contains(r.Field) && !r.IsEmpty)
                 .Select(r=>Field(r.Field).Label).ToArray();
-            if (replace.Length>0 && MessageBox.Show(this,
+            if (replace.Length>0 && !confirmReplacement(
                 T("Replace these existing values?","შეიცვალოს არსებული მონაცემები?") +
-                Environment.NewLine + string.Join(Environment.NewLine,replace), Text,
-                MessageBoxButtons.YesNo,MessageBoxIcon.Question,MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
+                Environment.NewLine + string.Join(Environment.NewLine,replace))) return;
         }
         DialogResult = DialogResult.OK;
     }

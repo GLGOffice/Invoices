@@ -251,10 +251,23 @@ partial class MainForm
             if(!compare.Apply.Enabled||compare.Choices.Count!=0)throw new InvalidOperationException("Invoice permits only the name");
             compare.CheckLayout();CaptureWindow(compare,"Lookup");
             compare.Size=compare.MinimumSize;Application.DoEvents();
-            compare.CheckLayout();CaptureWindow(compare,"LookupSmall");
+            compare.CheckLayout(compact:true);CaptureWindow(compare,"LookupSmall");
             compare.Close();
         }
         if(fields["CName"].Text!=oldName)throw new InvalidOperationException("Review must not apply a name on close");
+        var original=fields.ToDictionary(f=>f.Key,f=>f.Value.Text);
+        lookupTaxpayer=(_,_)=>Task.FromResult(info);
+        BeginInvoke(new Action(()=>{
+            var dialog=Application.OpenForms.OfType<TaxpayerDialog>().FirstOrDefault(f=>f.Visible);
+            if(dialog==null)return;
+            if(dialog.Apply.Enabled)dialog.Apply.PerformClick();
+            else dialog.DialogResult=DialogResult.Cancel;
+        }));
+        try{
+            if(!FetchTaxpayer().IsCompletedSuccessfully||fields["CName"].Text!=info.FullName||
+                original.Any(f=>f.Key!="CName"&&fields[f.Key].Text!=f.Value))
+                throw new InvalidOperationException("Use name must change only the current invoice's client name");
+        }finally{lookupTaxpayer=service;fields["CName"].Text=oldName;}
         workspace.AutoScrollPosition=Point.Empty;
     }
 
