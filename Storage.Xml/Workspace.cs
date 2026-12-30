@@ -94,7 +94,7 @@ public class Workspace(string home)
         var bytes=File.ReadAllBytes(source);
         var bill=Documents.Read<InvoiceType>(new MemoryStream(bytes));
         var target=Path.Combine(Cache,name);
-        if(File.Exists(target))throw new IOException("უკვე არსებობს: "+name);
+        if(File.Exists(target))throw new IOException((System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName=="en" ? "Already exists: " : "უკვე არსებობს: ")+name);
         string tmp=target+"."+Guid.NewGuid().ToString("N")+".tmp";
         try{File.WriteAllBytes(tmp,bytes);File.Move(tmp,target);}finally{File.Delete(tmp);}
         Remember(bill,File.GetLastWriteTimeUtc(source));

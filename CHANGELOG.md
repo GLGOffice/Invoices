@@ -1,11 +1,18 @@
 # Changelog
 
+## 1.0.0-beta.8
+
+- Switch between ქართული and English with the globe menu or **Alt+L**. Keep the active theme, unsaved rows and read-only protection.
+- Press **Alt+G** on an editable invoice to search the public registry by name or ID and select an organization. **F3** still opens your saved clients and **Alt+R** looks up a name on RS.ge.
+- Use pale pane headings, labeled status indicators, distinct FatCow command icons and compact toolbars. **F1** opens keyboard help and **F4** opens client prices.
+- Keep the original PDF layouts and XML formats. Publish only the Windows package and checksums. Screenshots stay in separate seven-day Actions artifacts and generated PDF proofs stay on the runner.
+
 ## 1.0.0-beta.7
 
 - Label the client lookup **სახელის ძიება RS.ge-ზე** (Find name on RS.ge). Press **Alt+R** to start or cancel. The client name still requires confirmation.
 - Keep the VAT ID, lookup, serial button and toolbars accessible down to 720 × 500. Use a separate lookup row when needed in Compact. Separate Delete from the row movement buttons.
 - Improve keyboard order, focus outlines and Windows high contrast colors. Place Previous before Next in the invoice register.
-- Add [Windows screenshots and layout checks](https://github.com/GLGOffice/Invoices/blob/v1.0.0-beta.7/Screens.md). The print layouts and XML schemas are unchanged.
+- Add Windows screenshots and layout checks. The print layouts and XML schemas are unchanged.
 
 ## 1.0.0-beta.6
 
@@ -13,7 +20,7 @@
 - Start a fresh draft from a previous sale. Check its number, prices, seller and bank details before saving under a new filename. Existing invoices still open read-only.
 - Use Ctrl+D to repeat selected rows. The product picker keeps checked rows across searches, including distinct variants with the same SKU.
 - Add classic menus, a document status band, visible stock warnings and a client picker with address and contact presets.
-- Include [Windows screenshots and matching PDF samples](https://github.com/GLGOffice/Invoices/blob/v1.0.0-beta.6/Screens.md). The invoice, client and price XML formats are unchanged.
+- Include Windows screenshots and matching PDF samples. The invoice, client and price XML formats are unchanged.
 
 ## 1.0.0-beta.5
 

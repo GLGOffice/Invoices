@@ -50,7 +50,7 @@ public static class Documents
         if (typeof(T) == typeof(InvoiceType))
         {
             if (xml.Root?.Name != XName.Get("Invoice", InvoiceNamespaces.V1))
-                throw new InvalidDataException("უცნობი XML ფორმატი.");
+                throw new InvalidDataException((System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName=="en" ? "Unknown XML format." : "უცნობი XML ფორმატი."));
             xml.Validate(Reader(true).Schemas, null);
         }
 
@@ -85,9 +85,9 @@ public static class Documents
     public static void Check(InvoiceType bill)
     {
         if (string.IsNullOrWhiteSpace(bill.Number))
-            throw new InvalidDataException("შეიყვანეთ ნომერი.");
+            throw new InvalidDataException((System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName=="en" ? "Enter an invoice number." : "შეიყვანეთ ნომერი."));
         if (string.IsNullOrWhiteSpace(bill.Supplier.Name) || string.IsNullOrWhiteSpace(bill.Client.Name))
-            throw new InvalidDataException("შეავსეთ გამყიდველისა და კლიენტის სახელწოდებები.");
+            throw new InvalidDataException((System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName=="en" ? "Enter the seller and client names." : "შეავსეთ გამყიდველისა და კლიენტის სახელწოდებები."));
         var b = bill.BankDetails;
         if (new[]
         {
@@ -95,12 +95,12 @@ public static class Documents
             b.BankCode,
             b.Account
         }.Any(string.IsNullOrWhiteSpace))
-            throw new InvalidDataException("შეავსეთ საბანკო რეკვიზიტები.");
+            throw new InvalidDataException((System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName=="en" ? "Enter the bank details." : "შეავსეთ საბანკო რეკვიზიტები."));
         if (bill.Items.Count == 0)
-            throw new InvalidDataException("დაამატეთ პროდუქცია.");
+            throw new InvalidDataException((System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName=="en" ? "Add a product." : "დაამატეთ პროდუქცია."));
         foreach (var i in bill.Items)
             if (string.IsNullOrWhiteSpace(i.Name) || i.Quantity <= 0 || i.UnitPrice < 0 || decimal.Round(i.UnitPrice, 2) != i.UnitPrice)
-                throw new InvalidDataException($"სტრიქონი {bill.Items.IndexOf(i) + 1} — შეამოწმეთ დასახელება, რაოდენობა და ფასი.");
+                throw new InvalidDataException((System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName=="en" ? $"Row {bill.Items.IndexOf(i) + 1} — Check the name, quantity and price." : $"სტრიქონი {bill.Items.IndexOf(i) + 1} — შეამოწმეთ დასახელება, რაოდენობა და ფასი."));
         _ = bill.Items.Sum(i => i.UnitPrice * i.Quantity);
     }
 

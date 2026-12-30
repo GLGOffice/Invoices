@@ -71,7 +71,7 @@ public sealed class DriveSession(string home) : IDisposable
     }
     internal async Task<HttpResponseMessage> Send(HttpMethod method,string path,HttpContent? content,CancellationToken ct,string? etag=null)
     {
-        var auth=credential??throw new InvalidOperationException("Google Drive — შედით ანგარიშზე.");
+        var auth=credential??throw new InvalidOperationException((System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName=="en" ? "Google Drive — Sign in to your account." : "Google Drive — შედით ანგარიშზე."));
         using var request=new HttpRequestMessage(method,"https://www.googleapis.com/"+path){Content=content};
         request.Headers.Authorization=new AuthenticationHeaderValue("Bearer",await auth.GetAccessTokenForRequestAsync(null,ct));
         if(etag!=null)request.Headers.TryAddWithoutValidation("If-Match",etag);

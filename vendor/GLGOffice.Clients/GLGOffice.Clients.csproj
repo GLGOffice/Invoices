@@ -1,4 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
  <PropertyGroup><TargetFramework>net10.0</TargetFramework><PackageId>GLGOffice.Clients</PackageId><IsPackable>true</IsPackable><Authors>GLGOffice</Authors><Description>Version 1 client XML contract, validation and local storage.</Description></PropertyGroup>
  <ItemGroup><EmbeddedResource Include="*.xsd" /><None Update="*.xsd" Pack="true" PackagePath="schemas/"/></ItemGroup>
+ <ItemGroup><PackageReference Include="HtmlAgilityPack" Version="1.13.2"/></ItemGroup>
 </Project>

@@ -78,7 +78,7 @@ partial class MainForm
             rect.Inflate(-3,0);
             for(float size=(float)m.Size;;size-=0.5f)
             {
-                if(size<6)throw new InvalidDataException("ტექსტი არ ეტევა: "+m.Text);
+                if(size<6)throw new InvalidDataException(L.DoesNotFit+m.Text);
                 using var font=new Font("Segoe UI",size*0.72f,m.Y==50?FontStyle.Bold|FontStyle.Italic:m.Bold?FontStyle.Bold:FontStyle.Regular);
                 var measured=g.MeasureString(m.Text,font,(int)rect.Width,format);
                 if(measured.Height>rect.Height||measured.Width>rect.Width+1)continue;

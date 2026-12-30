@@ -7,9 +7,23 @@ namespace GLGOffice.Invoices.Forms;
 partial class MainForm
 {
     readonly Dictionary<string,Control> overlays=new();
-    readonly ToolStripComboBox appearance=new(){DropDownStyle=ComboBoxStyle.DropDownList,AutoSize=false,Width=94,ToolTipText="ინვოისის თემა"};
+    readonly ToolStripComboBox appearance=new(){DropDownStyle=ComboBoxStyle.DropDownList,AutoSize=false,Width=94,ToolTipText=L.InvoiceTheme};
     InvoiceTheme theme=InvoiceTheme.Classic;
     static readonly string Preference=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"GLGOffice","Invoices","theme.txt");
+    // Only the editor overlay is localized. The A4 themes own all printed labels.
+    static string LabelFor(Slot slot)
+    {
+        if(!L.English)return slot.Value??"";
+        return slot.Key switch
+        {
+            "DateLabel"=>L.Date, "NumberLabel"=>L.Number, "Customer"=>L.Client,
+            "CNameLabel"=>L.LegalName+":", "CTaxIdLabel" or "STaxIdLabel"=>L.VATID+":",
+            "CCityLabel" or "SCityLabel"=>L.City+":", "CAddressLabel" or "SAddressLabel"=>L.Address+":",
+            "CPhoneLabel" or "SPhoneLabel"=>L.Phone+":",
+            "BankTitle"=>L.BankDetails, "BankLabel"=>L.Bank, "BankCodeLabel"=>L.BankCode,
+            "AccountLabel"=>L.Account, _=>slot.Value??""
+        };
+    }
     void BuildPage()
     {
         string? saved=null;
@@ -17,16 +31,16 @@ partial class MainForm
         theme=InvoiceTheme.All.FirstOrDefault(t=>t.Id==saved)??InvoiceTheme.Classic;
         foreach(var variant in InvoiceTheme.All)appearance.Items.Add(variant.Id);
         appearance.SelectedItem=theme.Id;
-        date.AccessibleName="ინვოისის თარიღი";
-        appearance.AccessibleName="ინვოისის თემა";
-        sort.AccessibleName="დალაგების სვეტი";
-        grid.AccessibleName="ინვოისის პროდუქცია";
+        date.AccessibleName=L.InvoiceDate;
+        appearance.AccessibleName=L.InvoiceTheme;
+        sort.AccessibleName=L.SortColumn;
+        grid.AccessibleName=L.InvoiceItems;
         bar.Items.Insert(0,appearance);
         bar.Items.Insert(1,new ToolStripSeparator());
         date.ValueChanged+=(_,_)=>Touch();
-        serial=new Button{Image=Icons.Get(Command.Serial),AccessibleName="ნომრის მინიჭება"};
+        serial=new RaisedButton{Image=Icons.Get(Command.Serial),AccessibleName=L.AssignNumber};
         serial.Click+=(_,_)=>Requested(Command.Serial);
-        serial.AccessibleDescription="ნომრის მინიჭება წლის PDF ფაილების მიხედვით";
+        serial.AccessibleDescription=L.SerialTip;
         hints.SetToolTip(serial,serial.AccessibleDescription);
         sheet.Controls.Add(serial);
         UpdateLookupButton();
@@ -43,18 +57,18 @@ partial class MainForm
             else if(slot.Key=="Date")control=date;
             else if(slot.Editable)
             {
-                var hint=layout.GetValueOrDefault(slot.Key+"Label")?.Value?.TrimEnd(':')??slot.Key switch
+                var hint=layout.TryGetValue(slot.Key+"Label",out var label) ? LabelFor(label).TrimEnd(':') : slot.Key switch
                 {
-                    "STradeName"=>"ბრენდი","SName"=>"გამყიდველი","CTradeName"=>"კლიენტის ბრენდი","Note"=>"შენიშვნა",_=>slot.Key
+                    "STradeName"=>L.Brand,"SName"=>L.Seller,"CTradeName"=>L.ClientBrand,"Note"=>L.Note,_=>slot.Key
                 };
                 var text=Field(slot.Key,hint,0,0,100,22,size,slot.Bold?FontStyle.Bold:FontStyle.Regular);
-                if(slot.Key is "CTaxId" or "CCity" or "CAddress" or "CPhone")text.AccessibleName="კლიენტი • "+hint;
-                if(slot.Key is "STaxId" or "SCity" or "SAddress" or "SPhone")text.AccessibleName="გამყიდველი • "+hint;
+                if(slot.Key is "CTaxId" or "CCity" or "CAddress" or "CPhone")text.AccessibleName=L.ClientPrefix+hint;
+                if(slot.Key is "STaxId" or "SCity" or "SAddress" or "SPhone")text.AccessibleName=L.SellerPrefix+hint;
                 text.TextAlign=slot.Align=="C"?HorizontalAlignment.Center:HorizontalAlignment.Left;
                 if(slot.Key=="SName"&&!Classic.Contrast)text.ForeColor=Color.DimGray;
                 control=text.Parent!;
             }
-            else control=Caption(slot.Value??"",0,0,1,1,Color.White,size,slot.Align switch
+            else control=Caption(LabelFor(slot),0,0,1,1,Color.White,size,slot.Align switch
                 {"C"=>ContentAlignment.MiddleCenter,"R"=>ContentAlignment.MiddleRight,_=>ContentAlignment.MiddleLeft});
             if(control.Parent==null)sheet.Controls.Add(control);
             overlays.Add(slot.Key,control);

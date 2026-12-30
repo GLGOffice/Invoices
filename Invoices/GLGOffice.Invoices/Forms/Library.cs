@@ -5,21 +5,16 @@ using GLGOffice.Invoices.Presentation;
 namespace GLGOffice.Invoices.Forms;
 partial class MainForm
 {
-    const string LookupLabel="სახელის ძიება RS.ge-ზე";
-    const string CancelLookupLabel="ძიების გაუქმება";
-    readonly Button rs=new(){TextImageRelation=TextImageRelation.ImageBeforeText,
+    static string LookupLabel=>Luna.LookupLabel;
+    static string CancelLookupLabel=>Luna.CancelLookupLabel;
+    readonly Button rs=new RaisedButton{TextImageRelation=TextImageRelation.ImageBeforeText,
         UseVisualStyleBackColor=true,Font=Classic.Body,UseMnemonic=false};
-    readonly Image lookupIcon=Icons.Get("Preview"),cancelIcon=Icons.Get("Cancel");
+    readonly Image lookupIcon=Icons.Get("Find"),cancelIcon=Icons.Get("Cancel");
     CancellationTokenSource? lookupRequest;
     void UpdateLookupButton()
     {
         bool busy=lookupRequest!=null;
-        rs.Text=busy?CancelLookupLabel:LookupLabel;
-        rs.Image=busy?cancelIcon:lookupIcon;
-        rs.AccessibleName=rs.Text;
-        rs.AccessibleDescription=busy?"RS.ge-ზე სახელის ძიების გაუქმება (Alt+R)":
-            "კლიენტის ს/კ-ის გაგზავნა RS.ge-ზე. სახელი შეიცვლება მხოლოდ თქვენი თანხმობით (Alt+R).";
-        hints.SetToolTip(rs,rs.AccessibleDescription);
+        Luna.LookupState(rs,busy,busy?cancelIcon:lookupIcon,hints);
     }
     void ActivateLookup()
     {
@@ -41,10 +36,25 @@ partial class MainForm
         {
             var name=await lookupName(id,cancel.Token);
             if(!IsDisposed&&!cancel.IsCancellationRequested&&rs.Enabled&&id==fields["CTaxId"].Text&&original==fields["CName"].Text
-                &&Confirm($"RS.ge • {name}\nგამოვიყენოთ ეს სახელი?"))fields["CName"].Text=name;
+                &&Confirm((L.English ? $"RS.ge • {name}\nUse this name?" : $"RS.ge • {name}\nგამოვიყენოთ ეს სახელი?")))fields["CName"].Text=name;
         }
         catch(Exception ex){if(!IsDisposed&&!cancel.IsCancellationRequested)Error(ex.Message);}
         finally{lookupRequest=null;if(!IsDisposed)UpdateLookupButton();}
+    }
+    void FindRegisteredClient()
+    {
+        if(protectedInvoice||!rs.Enabled)return;
+        lookupRequest?.Cancel();
+        var original=CurrentClient();
+        using var picker=new RegistryDialog(string.IsNullOrWhiteSpace(original.Name)?original.TaxId??"":original.Name,
+            key=>Icons.Get(key),Classic.AppIcon);
+        if(picker.ShowDialog(this)!=DialogResult.OK||picker.Accepted is not {} result||protectedInvoice)return;
+        var before=fields["CTaxId"].Text.Trim();
+        if(before.Length>0&&before!=result.TaxId&&
+            !Confirm(L.English?"Replace the client name and ID? Verify the address, phone and prices before saving.":
+                "შეიცვალოს კლიენტის სახელი და ს/კ? შენახვამდე გადაამოწმეთ მისამართი, ტელეფონი და ფასები."))return;
+        fields["CTaxId"].Text=result.TaxId;
+        fields["CName"].Text=result.Name;
     }
     string library="";
     Button serial=null!;
@@ -67,7 +77,7 @@ partial class MainForm
     public PartyType CurrentClient()=>new(){Name=fields["CName"].Text.Trim(),TaxId=fields["CTaxId"].Text.Trim()};
     public void ChooseClient(List<Customer> clients)
     {
-        if(clients.Count==0){Error("შენახული კლიენტები არ არის.");return;}
+        if(clients.Count==0){Error(L.NoSavedClients);return;}
         using var picker=new CustomerPicker(clients);
         if(picker.ShowDialog(this)!=DialogResult.OK||picker.Selected is not {} client)return;
         lookupRequest?.Cancel();
@@ -80,7 +90,7 @@ partial class MainForm
         var c=client.Contacts.ElementAtOrDefault(contact-1);
         string?[] values=[party.TradeName,party.Name,party.TaxId,a?.City??party.City,a?.Address??party.Address,c?.Phone??party.Phone];
         for(int i=0;i<6;i++)fields["C"+PartyKeys[i]].Text=values[i];
-        if(grid.RowCount>0&&Confirm("გამოვიყენოთ კლიენტის ბოლო ფასები არსებულ სტრიქონებზე?"))
+        if(grid.RowCount>0&&Confirm(L.ApplyTheClientSLatestPricesTo))
             foreach(DataGridViewRow r in grid.Rows)
                 if(client.Prices.Find(x=>x.Key==stock.PriceKey(Value(r,0),Value(r,1),Value(r,2))) is Price price)
                     r.Cells[4].Value=price.Amount;

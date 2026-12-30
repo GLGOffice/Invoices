@@ -12,6 +12,8 @@ internal static class Program
         CultureInfo.CurrentCulture=CultureInfo.InvariantCulture;
         ApplicationConfiguration.Initialize();
         var home=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"GLGOffice","Invoices");
+        var preference=Path.Combine(home,"language.txt");
+        LanguageMenu.Initialize(preference,args);
         var services=new ServiceCollection();
         services.AddSingleton<IInvoiceStorage,XmlInvoices>();
         services.AddSingleton<ExcelAddon>();
@@ -26,13 +28,15 @@ internal static class Program
         var form=provider.GetRequiredService<MainForm>();
         if(args.Contains("--ui-smoke"))
         {
-            try{form.VerifyEditor();return 0;}
+            try{form.VerifyEditor();MainForm.VerifyLanguageSwitch(()=>ActivatorUtilities.CreateInstance<MainForm>(provider));return 0;}
             catch(Exception ex){Console.Error.WriteLine(ex);File.WriteAllText("ui-error.txt",ex.ToString());return 1;}
         }
         var presenter=provider.GetRequiredService<InvoicePresenter>();
         form.Shown+=(_,_)=>presenter.Start();
         form.FormClosing+=(_,e)=>e.Cancel=!presenter.MayClose();
-        Application.Run(form);
+        using var session=MainForm.Session(form,preference,
+            ()=>ActivatorUtilities.CreateInstance<MainForm>(provider),presenter);
+        Application.Run(session);
         return 0;
     }
 }

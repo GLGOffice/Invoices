@@ -6,6 +6,39 @@ namespace GLGOffice.Invoices.Forms;
 
 partial class MainForm
 {
+    internal static void VerifyLanguageSwitch(Func<MainForm> factory)
+    {
+        bool english = L.English;
+        using var first = factory();
+        using var session = Session(first,"",factory,null);
+        first.checking=true;
+        first.Show();
+        first.appearance.SelectedIndex=1;
+        first.Display(Sample(0));
+        first.Lock(true);
+        first.Status("Demo.xml",false,null,0,null);
+        first.language.DropDownItems[english?"ka":"en"]!.PerformClick();
+        Application.DoEvents();
+        if (session.MainForm is not MainForm next || next==first || english==L.English ||
+            next.appearance.SelectedIndex!=1 || next.activeFile!="Demo.xml" || !next.grid.ReadOnly ||
+            next.rs.Enabled || !next.fields["CName"].ReadOnly || next.ReadInvoice().Items.Count!=3 ||
+            next.buttons[Command.Save].Text!=(english?"შენახვა":"Save") ||
+            next.overlays["DateLabel"].Text!=(english?"თარიღი":"Date"))
+            throw new InvalidOperationException("Language change lost protected invoice or commands");
+        next.Lock(false);
+        next.fields["CName"].Text="სახელი";
+        next.grid.Rows[1].Cells[3].Value="unfinished";
+        next.grid.CurrentCell=next.grid.Rows[1].Cells[3];
+        next.Status(null,true,null,14,null);
+        next.language.DropDownItems[english?"en":"ka"]!.PerformClick();
+        Application.DoEvents();
+        if (session.MainForm is not MainForm final || final==next || english!=L.English ||
+            final.fields["CName"].Text!="სახელი" || final.grid.ReadOnly || final.grid.CurrentCell?.RowIndex!=1 ||
+            Value(final.grid.Rows[1],3)!="unfinished" || !final.pending || !final.warning.Visible ||
+            final.appearance.SelectedIndex!=1)
+            throw new InvalidOperationException("Language change lost a draft or its invalid row");
+    }
+
     bool checking;
     internal void VerifyEditor()
     {
@@ -53,6 +86,9 @@ partial class MainForm
         if(!grid.Visible||workspace.Top<bar.Bottom||MainMenuStrip!.Bottom>bar.Top)
             throw new InvalidOperationException("Command bars overlap");
         Status(null,true,null,14,null);
+        var languageKey = new Message();
+        if (!ProcessCmdKey(ref languageKey,Keys.Alt|Keys.L)) throw new InvalidOperationException("Language shortcut");
+        language.CheckAndCapture(this,"Invoices");
         VerifyLookupLayout();
         grid.CurrentCell=grid.Rows[1].Cells[3];
         grid.Focus();grid.BeginEdit(true);
@@ -61,8 +97,48 @@ partial class MainForm
         if(!warning.Visible||grid.Rows[0].ErrorText=="")throw new InvalidOperationException("Stock status missing");
         CaptureWindow(this,"Stock");
         StockChanged(new StockIndex([]));
+        VerifyOfflineDrive();
         VerifyRegister();
         VerifyPickers();
+        using(var picker=new RegistryDialog("დემო",key=>Icons.Get(key),Classic.AppIcon)){
+            picker.Show(this);
+            Application.DoEvents();
+            picker.Display(new([new("000000001","დემო მარკეტი","შპს","აქტიური"),
+                new("000000002","დემო ჯგუფი","სს","აქტიური")],1,2,false));
+            Application.DoEvents();
+            if(picker.Selection?.TaxId!="000000001")throw new InvalidOperationException("Registry selection");
+            CaptureWindow(picker,"Registry");
+            picker.Size=picker.MinimumSize;
+            Application.DoEvents();CheckButtons(picker);
+            picker.UseSelection.PerformClick();
+            if(picker.Accepted?.TaxId!="000000001")throw new InvalidOperationException("Registry acceptance");
+            picker.Close();
+        }
+        using(var guide=new KeyboardGuide())
+        {
+            guide.Show(this);CaptureWindow(guide,"Keyboard");
+            var help=guide.Controls.OfType<DataGridView>().Single();
+            if(help.DisplayedRowCount(false)<help.RowCount)throw new InvalidOperationException("Keyboard guide is clipped");
+            guide.Close();
+        }
+        var prices=new Pricing.InvoiceDirectory();
+        var owner=Guid.NewGuid();
+        prices.Clients.Records.Add(new(){Id=owner,Name=example.Client.Name,TaxId=example.Client.TaxId});
+        foreach(var item in example.Items)prices.Prices.Records.Add(new(){ClientId=owner,ProductKey="sku:"+item.Article,
+            Amount=item.UnitPrice,UpdatedUtc=new DateTime(2026,12,27,10,30,0,DateTimeKind.Utc)});
+        bool saved=false;
+        using(var editor=PriceDialog(prices,()=>saved=true))
+        {
+            editor.Show(this);Application.DoEvents();
+            var rows=editor.Controls.OfType<DataGridView>().Single();
+            if(rows.RowCount!=3)throw new InvalidOperationException("Price list binding");
+            rows.CurrentCell=rows.Rows[1].Cells[1];rows.Focus();rows.BeginEdit(true);
+            CaptureWindow(editor,"Prices");
+            rows.EndEdit();
+            editor.Size=editor.MinimumSize;Application.DoEvents();CheckButtons(editor);
+            editor.CancelButton!.PerformClick();
+            if(saved)throw new InvalidOperationException("Cancel saved price changes");
+        }
         Rows([],[]);
         var client=new Services.Customer{Party=new(){Name="Saved"},Addresses=[new(){City="A",Address="B"}],
             Contacts=[new(){Phone="001"}]};
@@ -76,6 +152,11 @@ partial class MainForm
 
     void CheckSheet()
     {
+        CheckTitle(caption);
+        if(string.IsNullOrEmpty(modeBadge.AccessibleName)||modeBadge.Text!=modeBadge.AccessibleName||
+            modeBadge.Bounds.IntersectsWith(caption.Bounds)||modeBadge.Bounds.IntersectsWith(history.Bounds)||
+            (unlock.Visible&&modeBadge.Bounds.IntersectsWith(unlock.Bounds)))
+            throw new InvalidOperationException("Invoice state or header bounds");
         var controls=overlays.Where(p=>p.Key!="Rule").ToDictionary(p=>p.Key,p=>p.Value);
         controls.Add("RS",rs);controls.Add("Serial",serial);controls.Add("Items",grid);
         controls.Add("Actions",actions);controls.Add("Sum",sum);
@@ -178,11 +259,26 @@ partial class MainForm
                 new(){Article="002154",Name="ქანჩის გასაღები 14 მმ",Unit="ცალი",Quantity=i%5+1,UnitPrice=12.50m},
                 new(){Article="304012",Name="საზომი ლენტი 5 მ",Unit="ცალი",Quantity=3,UnitPrice=7.80m}]};
     }
+    // A label can shrink to its default bounds when its font changes during
+    // docking. A collision test alone cannot detect that lost space.
+    static void CheckTitle(Label title)
+    {
+        var header=title.Parent!;
+        int limit=header.Controls.Cast<Control>().Where(x=>x.Visible&&x.Dock==DockStyle.Right)
+            .Select(x=>x.Left).DefaultIfEmpty(header.ClientSize.Width-header.Padding.Right).Min();
+        if(title.Right!=limit||title.Height<title.Font.Height||title.Width<=0)
+            throw new InvalidOperationException($"Title does not fill its pane: {title.Bounds}, right edge {limit}");
+        var size=TextRenderer.MeasureText(title.Text,title.Font,Size.Empty,TextFormatFlags.SingleLine|TextFormatFlags.NoPrefix);
+        if(header.Width>=header.LogicalToDeviceUnits(800)&&size.Width>title.Width)
+            throw new InvalidOperationException($"Sample title clipped: {title.Text} needs {size.Width} of {title.Width}");
+    }
+
     static void CheckButtons(Control parent)
     {
         foreach(Control c in parent.Controls)
         {
             if(!c.Visible)continue;
+            if(parent is PaneHeader&&c is Label {Dock:DockStyle.Fill} title)CheckTitle(title);
             if(c is Button button)
             {
                 int label=TextRenderer.MeasureText(button.Text,button.Font,Size.Empty,
@@ -245,6 +341,33 @@ partial class MainForm
             picker.Close();
         }
     }
+    void VerifyOfflineDrive()
+    {
+        var temp=Directory.CreateTempSubdirectory();
+        Exception? failure=null;
+        bool shown=false;
+        try{
+            BeginInvoke(new Action(()=>{
+                var dialog=Application.OpenForms.Cast<Form>().Single(f=>f.Visible&&f.Text=="GLGOffice • Google Drive");
+                try{
+                    shown=true;
+                    Application.DoEvents();
+                    var commands=dialog.Controls.OfType<TableLayoutPanel>().Single().Controls.OfType<ToolStrip>().First(c=>c is not StatusStrip);
+                    if(commands.Items.Count!=6||!commands.Items[0].Enabled||commands.Items[3].Enabled
+                        ||commands.Items.Cast<ToolStripItem>().Any(b=>string.IsNullOrEmpty(b.AccessibleName)||b.Image==null))
+                        throw new InvalidOperationException("Offline Drive commands");
+                    CaptureWindow(dialog,"Drive");
+                    dialog.Size=dialog.MinimumSize;Application.DoEvents();
+                    if(commands.Items.Cast<ToolStripItem>().Any(b=>b.Placement!=ToolStripItemPlacement.Main))
+                        throw new InvalidOperationException("Drive toolbar overflow");
+                }catch(Exception e){failure=e;}
+                finally{dialog.Close();}
+            }));
+            Manage(new Workspace(temp.FullName));
+            if(!shown||failure!=null)throw new InvalidOperationException("Offline Drive dialog",failure);
+        }finally{temp.Delete(true);}
+    }
+
     void VerifyRegister(){
         var temp=Directory.CreateTempSubdirectory("Invoices-");
         try{

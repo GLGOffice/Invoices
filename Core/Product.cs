@@ -27,7 +27,7 @@ public sealed class StockIndex(IEnumerable<Product> products)
             {
                 choices=choices.Where(p=>string.Equals(p.Name,row.Name.Trim(),StringComparison.OrdinalIgnoreCase)
                     && string.Equals(p.Unit,row.Unit?.Trim()??"",StringComparison.OrdinalIgnoreCase)).ToArray();
-                if(choices.Length!=1){result[i]=$"{row.Article} • რამდენიმე პროდუქტი, ნაშთი უცნობია";continue;}
+                if(choices.Length!=1){result[i]=(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName=="en" ? $"{row.Article} • Multiple products match. Stock unknown." : $"{row.Article} • რამდენიმე პროდუქტი, ნაშთი უცნობია");continue;}
             }
             var item=choices[0];
             if(item.Available==null)continue;
@@ -38,7 +38,7 @@ public sealed class StockIndex(IEnumerable<Product> products)
         {
             decimal requested=rows.Sum(x=>x.qty);
             if(requested>item.Available)
-                foreach(var row in rows)result[row.index]=$"{item.Code} • {item.Name} — ნაშთი {item.Available}, მოთხოვნილია {requested} {item.Unit}";
+                foreach(var row in rows)result[row.index]=(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName=="en" ? $"{item.Code} • {item.Name} — Available {item.Available}, requested {requested} {item.Unit}" : $"{item.Code} • {item.Name} — ნაშთი {item.Available}, მოთხოვნილია {requested} {item.Unit}");
         }
         return result;
     }
