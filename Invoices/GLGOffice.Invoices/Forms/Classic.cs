@@ -121,6 +121,7 @@ partial class MainForm
             lookupItem.Enabled=rs.Enabled;
             lookupItem.Text=rs.Text;
             lookupItem.Image=rs.Image;
+            lookupItem.ToolTipText=rs.AccessibleDescription;
         };
         MenuGroup(L.Products,(Command.Pick,"F2"),(Command.Add,"Ctrl+Ins"),(Command.DuplicateRows,"Ctrl+D"),
             (Command.Top,""),(Command.Up,"Alt+↑"),(Command.Down,"Alt+↓"),(Command.Bottom,""),(Command.Delete,"Del"));

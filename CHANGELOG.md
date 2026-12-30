@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.0-beta.9
+
+- Review all nine Revenue Service fields with **Check against RS.ge** (**Alt+R**). Choose **Use name** to update only the current invoice’s client name.
+- Preserve read-only protection, the saved client’s metadata, prices, XML and PDF layouts. Handle empty responses and ignore late results.
+- Centre command icons, captions and status indicators in both interface languages.
+
 ## 1.0.0-beta.8
 
 - Switch between ქართული and English with the globe menu or **Alt+L**. Keep the active theme, unsaved rows and read-only protection.

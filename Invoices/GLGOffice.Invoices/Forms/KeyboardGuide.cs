@@ -31,7 +31,7 @@ internal sealed class KeyboardGuide : Form
         Key("Time","Ctrl+H",L.ClientHistory);
         Key("Client","F3",L.ChooseClient);
         Key("World","Alt+G",RegistryDialog.Hint);
-        Key("Find","Alt+R",L.FindANameOnRSGeOrLabel);
+        Key("Find","Alt+R",L.CheckAgainstRsOrCancel);
         Key("Bank","F4",L.ClientPrices);
         Key("Pick","F2",L.ChooseProducts);
         Key("OK","Space",L.CheckProductsInTheList);

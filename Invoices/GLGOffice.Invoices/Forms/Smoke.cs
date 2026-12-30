@@ -230,8 +230,8 @@ partial class MainForm
         Size=normal;appearance.SelectedIndex=0;workspace.AutoScrollPosition=Point.Empty;Application.DoEvents();
         var position=rs.Bounds;
         string oldName=fields["CName"].Text;
-        var service=lookupName;
-        lookupName=async(_,token)=>{await Task.Delay(Timeout.Infinite,token);return "unused";};
+        var service=lookupTaxpayer;
+        lookupTaxpayer=async(_,token)=>{await Task.Delay(Timeout.Infinite,token);throw new InvalidOperationException("Uncancelled request");};
         var message=new Message();
         ProcessCmdKey(ref message,Keys.Alt|Keys.R);
         if(rs.Text!=CancelLookupLabel||position!=rs.Bounds)throw new InvalidOperationException("Lookup moved on start");
@@ -239,11 +239,22 @@ partial class MainForm
         CaptureWindow(this,"LookupCancel");
         ProcessCmdKey(ref message,Keys.Alt|Keys.R);
         for(int i=0;i<100&&lookupRequest!=null;i++){Application.DoEvents();Thread.Sleep(5);}
-        lookupName=service;
+        lookupTaxpayer=service;
         if(lookupRequest!=null||fields["CName"].Text!=oldName||rs.Text!=LookupLabel||position!=rs.Bounds)
             throw new InvalidOperationException("Lookup cancel failed");
         if(!SelectNextControl(rs,true,true,true,false)||!fields["CCity"].Focused)
             throw new InvalidOperationException("Tab from RS.ge did not reach the city");
+        var info=new GLGOffice.Clients.TaxpayerInfo(fields["CTaxId"].Text,"შპს დემო მომარაგება","პასიური","შპს",
+            "12/23/2026 12:00:00 AM","კი","რეგისტრირებული არ არის","რეგისტრირებული არ არის",null,"არა");
+        using(var compare=new TaxpayerDialog(GLGOffice.Clients.TaxpayerReview.ForInvoice(oldName,info),key=>Icons.Get(key),Classic.AppIcon)){
+            compare.Show(this);Application.DoEvents();
+            if(!compare.Apply.Enabled||compare.Choices.Count!=0)throw new InvalidOperationException("Invoice permits only the name");
+            compare.CheckLayout();CaptureWindow(compare,"Lookup");
+            compare.Size=compare.MinimumSize;Application.DoEvents();
+            compare.CheckLayout();CaptureWindow(compare,"LookupSmall");
+            compare.Close();
+        }
+        if(fields["CName"].Text!=oldName)throw new InvalidOperationException("Review must not apply a name on close");
         workspace.AutoScrollPosition=Point.Empty;
     }
 
