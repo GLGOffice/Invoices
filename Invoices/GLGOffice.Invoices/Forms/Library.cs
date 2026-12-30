@@ -1,3 +1,4 @@
+using GLGOffice.Clients;
 using GLGOffice.Invoices.Models;
 using GLGOffice.Invoices.Services;
 using GLGOffice.Invoices.Presentation;
@@ -23,8 +24,8 @@ partial class MainForm
         rs.Focus();
         rs.PerformClick();
     }
-    Func<string,CancellationToken,Task<string>> lookupName=new GLGOffice.Clients.TaxpayerLookup().NameAsync;
-    async Task FetchName()
+    Func<string,CancellationToken,Task<TaxpayerInfo>> lookupTaxpayer=new TaxpayerLookup().GetAsync;
+    async Task FetchTaxpayer()
     {
         if(!rs.Enabled)return;
         if(lookupRequest!=null){lookupRequest.Cancel();return;}
@@ -34,9 +35,14 @@ partial class MainForm
         UpdateLookupButton();
         try
         {
-            var name=await lookupName(id,cancel.Token);
-            if(!IsDisposed&&!cancel.IsCancellationRequested&&rs.Enabled&&id==fields["CTaxId"].Text&&original==fields["CName"].Text
-                &&Confirm((L.English ? $"RS.ge • {name}\nUse this name?" : $"RS.ge • {name}\nგამოვიყენოთ ეს სახელი?")))fields["CName"].Text=name;
+            bool Stale()=>IsDisposed||protectedInvoice||cancel.IsCancellationRequested||!rs.Enabled||
+                id!=fields["CTaxId"].Text||original!=fields["CName"].Text;
+            var info=await lookupTaxpayer(id,cancel.Token);
+            if(Stale()||info.TaxId!=id.Trim())return;
+            var review=TaxpayerReview.ForInvoice(original,info);
+            using var dialog=new TaxpayerDialog(review,key=>Icons.Get(key),Classic.AppIcon);
+            if(dialog.ShowDialog(this)==DialogResult.OK&&!Stale()&&review.Rows[0].CanImport)
+                fields["CName"].Text=info.FullName;
         }
         catch(Exception ex){if(!IsDisposed&&!cancel.IsCancellationRequested)Error(ex.Message);}
         finally{lookupRequest=null;if(!IsDisposed)UpdateLookupButton();}

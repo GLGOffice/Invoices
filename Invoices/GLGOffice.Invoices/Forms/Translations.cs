@@ -22,7 +22,7 @@ internal static class L
     internal static string Brand => English ? "Brand" : "ბრენდი";
     internal static string Cancel => English ? "Cancel" : "გაუქმება";
     internal static string CancelLookupLabel => English ? "Cancel lookup" : "ძიების გაუქმება";
-    internal static string CancelLookupTip => English ? "Cancel the RS.ge name lookup (Alt+R)" : "RS.ge-ზე სახელის ძიების გაუქმება (Alt+R)";
+    internal static string CancelLookupTip => English ? "Cancel the RS.ge lookup (Alt+R)" : "RS.ge-ზე ძიების გაუქმება (Alt+R)";
     internal static string CheckProductsInTheList => English ? "Check products in the list" : "პროდუქციის მონიშვნა სიაში";
     internal static string CheckRow => English ? "Check" : "მონიშვნა";
     internal static string CheckTheDates => English ? "Check the dates" : "შეამოწმეთ თარიღები";
@@ -68,7 +68,7 @@ internal static class L
     internal static string ExportPDF => English ? "Export PDF" : "PDF ფაილის შექმნა";
     internal static string FileMenu => English ? "File" : "ფაილი";
     internal static string Find => English ? "Find" : "ძებნა";
-    internal static string FindANameOnRSGeOrLabel => English ? "Find a name on RS.ge or cancel lookup" : "სახელის ძიება RS.ge-ზე ან ძიების გაუქმება";
+    internal static string CheckAgainstRsOrCancel => English ? "Check against RS.ge or cancel lookup" : "RS.ge-სთან შედარება ან ძიების გაუქმება";
     internal static string FindInvoice => English ? "Find invoice" : "ინვოისის ძებნა";
     internal static string FindPrefix => English ? "Find   " : "ძებნა   ";
     internal static string GLGOfficeClientPrices => English ? "GLGOffice  —  Client prices" : "GLGOffice  —  კლიენტის ფასები";
@@ -93,8 +93,8 @@ internal static class L
     internal static string LegalName => English ? "Name" : "სახელწოდება";
     internal static string LineItemCommands => English ? "Line item commands" : "პროდუქციის სტრიქონების ბრძანებები";
     internal static string Loading => English ? "Loading…" : "იტვირთება…";
-    internal static string LookupLabel => English ? "Find name on RS.ge" : "სახელის ძიება RS.ge-ზე";
-    internal static string LookupTip => English ? "Send the client's VAT ID to RS.ge. Review the name before applying it (Alt+R)." : "კლიენტის ს/კ-ის გაგზავნა RS.ge-ზე. სახელი შეიცვლება მხოლოდ თქვენი თანხმობით (Alt+R).";
+    internal static string LookupLabel => English ? "Check against RS.ge" : "შედარება RS.ge-სთან";
+    internal static string LookupTip => English ? "Review nine RS.ge fields and optionally use the registered name on this invoice (Alt+R)." : "გადაამოწმეთ ცხრა ველი RS.ge-ზე და სურვილისამებრ გადაიტანეთ სახელი ინვოისში (Alt+R).";
     internal static string DataMenu => English ? "Data" : "მონაცემები";
     internal static string MoveDown => English ? "Move down" : "ქვემოთ";
     internal static string MoveSelectedRows => English ? "Move selected rows" : "მონიშნული სტრიქონების გადაადგილება";

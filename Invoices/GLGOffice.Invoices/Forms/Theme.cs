@@ -45,7 +45,7 @@ partial class MainForm
         sheet.Controls.Add(serial);
         UpdateLookupButton();
         rs.FontChanged+=(_,_)=>PlaceFields();
-        rs.Click+=async(_,_)=>await FetchName();
+        rs.Click+=async(_,_)=>await FetchTaxpayer();
         sheet.Controls.Add(rs);
         var layout=theme.Fields(new InvoiceType(),600).ToDictionary(x=>x.Key);
         foreach(var slot in layout.Values)

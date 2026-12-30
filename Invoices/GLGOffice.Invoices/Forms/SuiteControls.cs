@@ -3,6 +3,15 @@ using System.Drawing.Drawing2D;
 // The two WinForms hosts carry the same source so that either can build offline.
 internal static partial class Luna
 {
+    // Use one vertical centre for the image, dot and text, also at odd row heights.
+    internal static int CenterY(Rectangle row,int height) =>
+        row.Top + Math.Max(0,(row.Height-height+1)/2);
+    internal static Rectangle CenterIcon(Rectangle row,int x,int requested)
+    {
+        int side=Math.Clamp(requested,0,Math.Max(0,row.Height));
+        return new Rectangle(x,CenterY(row,side),side,side);
+    }
+
     public static readonly Color Blue=Color.FromArgb(64,123,194);
     public static readonly Color Green=Color.FromArgb(28,137,65);
     public static readonly Color Amber=Color.FromArgb(210,120,10);
@@ -126,6 +135,26 @@ internal sealed class PaneHeader : Panel
 
 internal sealed class ClassicRenderer(ProfessionalColorTable colors):ToolStripProfessionalRenderer(colors)
 {
+    // Native strip layout reserves slightly different margins for images and
+    // text. Keep its widths, dropdown arrows, check margins and overflow logic.
+    protected override void OnRenderItemImage(ToolStripItemImageRenderEventArgs e)
+    {
+        var rect=e.ImageRectangle;
+        if(e.Image!=null && !e.Item.IsOnDropDown && e.Item.TextDirection==ToolStripTextDirection.Horizontal){
+            rect.Y=Luna.CenterY(e.Item.ContentRectangle,rect.Height);
+            base.OnRenderItemImage(new ToolStripItemImageRenderEventArgs(e.Graphics,e.Item,e.Image,rect));
+        }else base.OnRenderItemImage(e);
+    }
+    protected override void OnRenderItemText(ToolStripItemTextRenderEventArgs e)
+    {
+        if(!e.Item.IsOnDropDown && e.TextDirection==ToolStripTextDirection.Horizontal){
+            var rect=e.TextRectangle;
+            rect.Y=Luna.CenterY(e.Item.ContentRectangle,rect.Height);
+            e.TextRectangle=rect;
+        }
+        base.OnRenderItemText(e);
+    }
+
     protected override void OnRenderToolStripBackground(ToolStripRenderEventArgs e)
     {
         if(e.ToolStrip is ToolStripDropDown or MenuStrip){base.OnRenderToolStripBackground(e);return;}
@@ -177,14 +206,19 @@ internal class RaisedButton : Button
             }
             Luna.Rim(g,r,Enabled?rim:SystemColors.ControlDark);
         }
-        int w=Image!=null?Px(16):ShowDot?Px(9):0;
+        int w=Math.Min(Math.Max(0,Height-2),Image!=null?Px(16):ShowDot?Px(9):0);
         int tw=TextRenderer.MeasureText(g,Text,Font,Size.Empty,TextFormatFlags.NoPadding|TextFormatFlags.NoPrefix).Width;
-        int x=Quiet?Px(3):Math.Max(Px(3),(Width-tw-w-(w>0&&Text.Length>0?Px(5):0))/2);
+        int x=Quiet&&Text.Length>0?Px(3):Math.Max(Px(3),(Width-tw-w-(w>0&&Text.Length>0?Px(5):0))/2);
         if(down&&over)x++;
         if(w>0){
-            var rect=new Rectangle(x,(Height-w)/2,w,w);
+            var rect=Luna.CenterIcon(r,x,w);
             if(Image!=null){
-                if(Enabled)g.DrawImage(Image,rect);else ControlPaint.DrawImageDisabled(g,Image,x,rect.Top,BackColor);
+                if(Enabled)g.DrawImage(Image,rect);
+                else if(Image.Size==rect.Size)ControlPaint.DrawImageDisabled(g,Image,x,rect.Top,BackColor);
+                else{
+                    using var scaled=new Bitmap(Image,rect.Size);
+                    ControlPaint.DrawImageDisabled(g,scaled,x,rect.Top,BackColor);
+                }
             }else Luna.Dot(g,rect,Tint??Luna.Blue);
             x+=w+Px(5);
         }
@@ -218,7 +252,7 @@ internal sealed class RecordState : Label
         Luna.Shine(g,r,Color.White,Luna.Mix(Color.White,lamp,12),Luna.Mix(Color.White,lamp,25),Luna.Mix(Color.White,lamp,8));
         Luna.Rim(g,r,Luna.Mix(lamp,Color.Black,24));
         int size=LogicalToDeviceUnits(10);
-        Luna.Dot(g,new Rectangle(LogicalToDeviceUnits(8),(Height-size)/2,size,size),lamp);
+        Luna.Dot(g,Luna.CenterIcon(r,LogicalToDeviceUnits(8),size),lamp);
         r.X+=LogicalToDeviceUnits(20);r.Width-=LogicalToDeviceUnits(24);
         TextRenderer.DrawText(g,Text,Font,r,Luna.Ink,TextFormatFlags.VerticalCenter|TextFormatFlags.HorizontalCenter|TextFormatFlags.SingleLine);
     }
