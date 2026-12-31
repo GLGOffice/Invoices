@@ -2,9 +2,8 @@ using GLGOffice.Invoices.Pricing;
 using GLGOffice.Clients;
 using System.Security.Cryptography;
 using GLGOffice.Invoices.Models;
-using GLGOffice.Sync.Abstractions;
 namespace GLGOffice.Invoices.Services;
-public class Workspace(string home)
+public partial class Workspace(string home)
 {
     public string? DriveInvoice {get;set;}
     public List<Product>? DriveProducts {get;set;}
@@ -114,96 +113,4 @@ public class Workspace(string home)
     static bool Safe(string n)=>n.EndsWith(".xml",StringComparison.OrdinalIgnoreCase)&&n.Length<=180&&n.Length>4&&
         !n.Any(c=>char.IsControl(c)||"<>:\"/\\|?*".Contains(c))&&
         !System.Text.RegularExpressions.Regex.IsMatch(n,@"^(CON|AUX|PRN|NUL|COM\d|LPT\d)\s*\.",System.Text.RegularExpressions.RegexOptions.IgnoreCase);
-    public async Task<List<string>> Sync(IRemoteFolder remote,IProgress<string> progress,CancellationToken ct)
-    {
-        var entries=(await remote.List(ct)).Where(e=>Safe(e.Name)).ToLookup(e=>e.Name,StringComparer.OrdinalIgnoreCase);
-        var names=entries.Select(x=>x.Key).Concat(Directory.GetFiles(Cache).Select(f=>Path.GetFileName(f)).Where(Safe))
-           .Distinct(StringComparer.OrdinalIgnoreCase).Where(n=>!Reserved(n)).ToArray();
-        List<string> messages=[];
-        Directory.CreateDirectory(Path.Combine(Root,"State"));
-        foreach(string name in names)
-        {
-            ct.ThrowIfCancellationRequested();
-            progress.Report(name);
-            try
-            {
-                if(entries[name].Count()>1)throw new IOException("Duplicate names on Drive");
-                var entry=entries[name].SingleOrDefault();
-                var file=Path.Combine(Cache,name);
-                var state=Path.Combine(Root,"State",Hash(System.Text.Encoding.UTF8.GetBytes(name.ToUpperInvariant())));
-                var baseline=File.Exists(state)?File.ReadAllText(state):null;
-                byte[]? local=File.Exists(file)?File.ReadAllBytes(file):null;
-                byte[]? cloud=entry==null?null:await remote.Get(entry,ct);
-                var a=local==null?null:Hash(local);
-                var b=cloud==null?null:Hash(cloud);
-                if(a==b)
-                {
-                    Documents.Read<InvoiceType>(new MemoryStream(local!));
-                    File.WriteAllText(state,a!);continue;
-                }
-                byte[] next;
-                {
-                    if(local!=null)Documents.Read<InvoiceType>(new MemoryStream(local));
-                    if(cloud!=null)Documents.Read<InvoiceType>(new MemoryStream(cloud));
-                    if(local!=null&&cloud!=null&&a!=baseline&&b!=baseline)
-                    {
-                        Directory.CreateDirectory(Path.Combine(Root,"Conflicts"));
-                        File.WriteAllBytes(Path.Combine(Root,"Conflicts",Hash(cloud)+".xml"),cloud);
-                        throw new IOException("Conflict • ../Conflicts/"+Hash(cloud)+".xml");
-                    }
-                    next=(local==null||cloud!=null&&a==baseline)?cloud!:local;
-                }
-                var hash=Hash(next);
-                ct.ThrowIfCancellationRequested();
-                if(hash!=b)await remote.Put(name,next,entry,ct);
-                if(hash!=a)
-                {
-                    if((File.Exists(file)?Hash(File.ReadAllBytes(file)):null)!=a)throw new IOException("Local file changed");
-                    string tmp=file+"."+Guid.NewGuid().ToString("N")+".tmp";
-                    try{File.WriteAllBytes(tmp,next);File.Move(tmp,file,true);}finally{File.Delete(tmp);}
-
-                }
-                File.WriteAllText(state,hash);
-                messages.Add((hash==a?"↑ ":hash==b?"↓ ":"↔ ")+name);
-            }
-            catch(Exception e) when(e is not OperationCanceledException){messages.Add("! "+name+" — "+e.GetBaseException().Message);}
-        }
-        try
-        {
-            ct.ThrowIfCancellationRequested();
-            Reload();
-            if(entries[DirectoryStore.CategoryFile].Count()>1||entries["Clients.xml"].Count()>1||entries["Prices.xml"].Count()>1)throw new IOException("Duplicate directory files");
-            var cat=entries[DirectoryStore.CategoryFile].SingleOrDefault();
-            var categories=cat==null?null:await remote.Get(cat,ct);
-            var c=entries["Clients.xml"].SingleOrDefault();
-            var p=entries["Prices.xml"].SingleOrDefault();
-            if(c==null&&p!=null)throw new InvalidDataException("Missing remote Clients.xml");
-            var contacts=c==null?null:await remote.Get(c,ct);
-            var prices=p==null?null:await remote.Get(p,ct);
-            if(categories==null&&DirectoryData.Categories.Records.Count==0&&contacts==null&&DirectoryData.Clients.Records.Count==0)return messages;
-            var data=new InvoiceDirectory();
-            if(contacts!=null)
-            {
-                if(Legacy(contacts))data=Upgrade(contacts,Root,DirectoryData);
-                else data.Clients=InvoiceDirectory.Parse<ClientList>(contacts);
-            }
-            if(categories!=null)data.Categories=InvoiceDirectory.Parse<CategoryList>(categories);
-            if(prices!=null)data.Merge(new(){Prices=InvoiceDirectory.Parse<PriceList>(prices)});
-            data.Validate();
-            DirectoryData.Merge(data);
-            DirectoryData.Save(Cache);
-            foreach(var pair in new[]{(CategoriesFile,cat,categories),(Sidecar,c,contacts),(PriceFile,p,prices)})
-            {
-                ct.ThrowIfCancellationRequested();
-                string name=Path.GetFileName(pair.Item1);
-                var bytes=File.ReadAllBytes(pair.Item1);
-                if(pair.Item3!=null&&bytes.SequenceEqual(pair.Item3))continue;
-                progress.Report(name);
-                await remote.Put(name,bytes,pair.Item2,ct);
-                messages.Add("↑ "+name);
-            }
-        }
-        catch(Exception e) when(e is not OperationCanceledException){messages.Add("! Clients.xml / Prices.xml — "+e.GetBaseException().Message);}
-        return messages;
-    }
 }

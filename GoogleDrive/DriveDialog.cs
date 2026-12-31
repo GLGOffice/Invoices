@@ -11,6 +11,7 @@ internal sealed class DriveDialog:Form
     static bool English=>System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName=="en";
     readonly DriveSession drive;
     readonly Workspace store;
+    readonly ShowSyncReview? review;
     readonly string path;
     Library selected;
     readonly Label account=new(){Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleLeft,AutoEllipsis=true,UseMnemonic=false};
@@ -27,8 +28,9 @@ internal sealed class DriveDialog:Form
     readonly Button create,use;
     CancellationTokenSource? running;
     bool closePending;
-    public DriveDialog(Workspace workspace,string home,Func<string,Image> iconLoader)
+    public DriveDialog(Workspace workspace,string home,Func<string,Image> iconLoader,ShowSyncReview? review)
     {
+        this.review=review;
         store=workspace;drive=new(home);path=Path.Combine(home,"Library.xml");
         selected=File.Exists(path)?Documents.Load<Library>(path):new();
         Text="GLGOffice • Google Drive";StartPosition=FormStartPosition.CenterParent;
@@ -225,7 +227,10 @@ internal sealed class DriveDialog:Form
         if(MessageBox.Show(this,(English ? $"{selected.Account}  •  {selected.Name}\n\nSync invoices, clients, categories and prices both ways?" : $"{selected.Account}  •  {selected.Name}\n\nინვოისები და Clients.xml + Prices.xml ორივე მიმართულებით გადაიცემა. გაგრძელება?"),Text,MessageBoxButtons.YesNo,MessageBoxIcon.Question)!=DialogResult.Yes)return;
         var remote=drive.Folder(selected.Folder!);
         var progress=new Progress<string>(s=>{if(!IsDisposed&&running!=null)status.Text=s;});
-        var results=await Task.Run(()=>store.Sync(remote,progress,ct),ct);
+        var folder=selected.Name??selected.Folder!;
+        SyncReviewer? resolver=review==null ? null :
+            (conflicts,token)=>InvokeAsync(()=>review(this,folder,conflicts),token);
+        var results=await Task.Run(()=>store.Sync(remote,progress,ct,resolver),ct);
         report.Text=results.Count==0?(English ? "No changes" : "ცვლილებები არ არის"):string.Join(Environment.NewLine,results);
     }
 }

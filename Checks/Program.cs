@@ -87,6 +87,7 @@ try
     var copy = Documents.Load<InvoiceType>(path);
     Test(copy.Supplier.Name == seller.Name && copy.Note == bill.Note && copy.Client.TaxId == "001234567" && copy.Items.Count == 2 && copy.Items[0].Quantity == 1.25m, "XML v1 round trip");
     Test(copy.Items.Sum(x => x.Quantity * x.UnitPrice) == 12.4875m, "Decimal total");
+    await SyncChecks.Run(temp.FullName,path,Test);
     var migration=new Workspace(Path.Combine(temp.FullName,"legacy"));
     migration.Select();
     var legacy=new ClientBook();legacy.Remember(copy,DateTime.UtcNow);Documents.Write(migration.Sidecar,legacy);

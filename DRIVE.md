@@ -13,12 +13,28 @@
 
 * Each selected account and folder pair gets its own local cache. Only direct XML files are considered. No subfolder traversal, PDF sync or automatic deletion. A one-sided file is copied back, including after a deletion. Renames are new files.
 * The engine compares each file with its last synchronized digest and validates both sides. It downloads XML for comparison on each pass. Duplicate remote names, invalid XML and conflicting edits are reported. Updates recheck the Drive version before upload and send If-Match when a response ETag is present. Concurrent edits during the final request are still possible.
-* On an invoice conflict the original local and Drive versions stay in place. A copy of the remote version goes to Conflicts beside the Invoices directory. Compare the two. To choose Drive, first back up the local file outside the mirror, then replace it with the conflict copy under its original name and sync. To retain both, save the local version separately under a different name before doing that. Further corrections can then be made with explicit edit approval.
+* When both copies changed or different versions have no common baseline, the review opens before transfers start. The first sync after this upgrade can ask about existing differences. Duplicates, invalid XML and broken references remain errors. Review the log for failed or skipped items.
 * Opened XML invoices start locked. The edit button asks for confirmation. Saved changes to older invoices also count as new price saves. The editor checks for file changes before overwriting its open file.
 * Clients owns Clients.xml and Clients.Categories.xml. Invoices owns Prices.xml. Upgrade all workstations together. The Clients desktop app edits the same local directory. Sync from Invoices when you finish editing. Saving an invoice creates missing clients and updates their most recent prices. Changes to master contact records belong in Clients. Archived clients are hidden from the picker.
 * The first load of a temporary combined sidecar writes an original copy to Backups beside the local mirror and separates the data. The next manual sync upgrades the remote pair. Upgrade every workstation before syncing. Changes to separate XML files cannot be committed atomically by Drive. Rerun interrupted syncs.
-* Link prices by stable client ID. For matching an invoice use tax ID when present, otherwise normalized legal name. Each product uses its article or a name and unit fallback. Independent UTC timestamps resolve client and price updates. Keep clocks synchronized.
+* Link prices by stable client ID. For matching an invoice use tax ID when present, otherwise normalized legal name. Each product uses its article or a name and unit fallback. Sync tracks client and category IDs and individual price keys. Edits to different records can merge automatically. A new timestamp alone does not trigger review.
 * Choose **კლიენტის არჩევა** before adding products. A matching price replaces the catalog default. For existing lines the picker offers to apply the selected client's prices. Opening a historical invoice preserves its stored prices.
+
+## Resolve sync conflicts
+
+Select a row to inspect the changed fields below. An invoice choice covers the entire XML document. Each client, category or price choice covers one record, including all fields of that record. You cannot accidentally mix bank details or individual items from two invoice versions.
+
+| Command | Effect after confirmation |
+| --- | --- |
+| Use local | Upload the local version and replace the Drive copy. |
+| Skip | Preserve both versions and ask again next sync. |
+| Use Drive | Download the Drive version and replace the local copy. |
+
+Bold green marks the version to keep. Red strikethrough marks the version to replace. The footer acts on all pages. **Undo** reopens a single row. Unchosen rows stay pending. Use **Tab**, **Space**, **Ctrl+PgUp** and **Ctrl+PgDn** to work with the keyboard. **Esc** cancels review before any transfers.
+
+**Confirm** summarizes how many versions will be replaced on each side. A declined prompt keeps the review open. Originals of conflicting updates are backed up locally under **Backups/Sync-…/Local** and **Drive** beside the Invoices directory. The log shows the backup path. Protect backups as you would your invoices.
+
+If either copy changed during review, sync reports an error for that file or linked directory. Run sync again to inspect the new values. Google Drive cannot commit multiple files as one transaction. After transfers start, cancellation or an error can leave completed transfers in place.
 
 ## Integration
 

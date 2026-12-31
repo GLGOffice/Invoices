@@ -12,7 +12,7 @@ Use the globe menu or **Alt+L** to switch between **ქართული** and 
 2. Use the toolbar theme selector. **2019** follows the original Excel layout. **Compact** places both parties side by side and the notes beside the bank block. Changing themes preserves the document and read-only state. The preference is local to the workstation.
 3. Enter a client or select a saved one with F3. F4 opens client prices. F2 searches the product catalog. Ctrl+Insert adds a manual row. Ctrl or Shift selects multiple products and invoice rows. The row toolbar moves and sorts the selection. Enter VAT-inclusive GEL prices.
 4. Choose the folder containing your annual PDF subfolders. The number button suggests YY followed by the PDF count plus one, padded to three positions. This does not reserve a number across devices.
-5. Ctrl+S saves XML. Ctrl+O reopens it read-only. Unlocking requires explicit approval. The PDF button writes A4 directly. Ctrl+P prints. See [Drive and pricing](DRIVE.md) for optional synchronization.
+5. Ctrl+S saves XML. Ctrl+O reopens it read-only. Unlocking requires explicit approval. The PDF button writes A4 directly. Ctrl+P prints. See [Drive and pricing](DRIVE.md) for optional synchronization and conflict review.
 
 The Excel add-on reads Imported, Imported_Inactive, Berdia, Berdia_Inactive, Domestic, Domestic_Inactive and SpareParts tables, or one Products table. It uses the cached values of არტიკული, დასახელება, ერთეული and სარეალიზაციო ფასი or ერთეულის ფასი. Store SKUs as text for leading zeros.
 
@@ -46,7 +46,7 @@ Stock checks use a cached quantity column (ნაშთი, ნაშთი ს�
 
 ### Price ownership
 
-GLGOffice.Invoices.Pricing owns [Prices.v1.xsd](Storage.Xml/Prices.v1.xsd) and Prices.xml. Its V1 namespace is urn:glgoffice:invoices:prices:v1. The reader also accepts the earlier urn:glgoffice:clients:prices:v1. New writes use the new namespace. Upgrade both applications on all workstations before synchronizing. Back up both files first. The price editor is on the invoice toolbar. Price records use the client UUID, normalized product key and GEL. Saves merge by newest UTC timestamp and break ties by higher amount.
+GLGOffice.Invoices.Pricing owns [Prices.v1.xsd](Storage.Xml/Prices.v1.xsd) and Prices.xml. Its V1 namespace is urn:glgoffice:invoices:prices:v1. The reader also accepts the earlier urn:glgoffice:clients:prices:v1. New writes use the new namespace. Upgrade both applications on all workstations before synchronizing. Back up both files first. The price editor is on the invoice toolbar. Price records use the client UUID, normalized product key and GEL. Local saves merge by newest UTC timestamp and break ties by higher amount. During Drive sync you decide which competing edit to keep.
 
 ### Finding and reusing invoices
 
