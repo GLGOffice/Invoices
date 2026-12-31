@@ -98,6 +98,7 @@ partial class MainForm
         CaptureWindow(this,"Stock");
         StockChanged(new StockIndex([]));
         VerifyOfflineDrive();
+        VerifySyncConflicts();
         VerifyRegister();
         VerifyPickers();
         using(var picker=new RegistryDialog("დემო",key=>Icons.Get(key),Classic.AppIcon)){

@@ -103,6 +103,6 @@ partial class MainForm
     }
     public void Manage(Workspace store)
     {
-        cloud.Manage(this,store,key=>Icons.Get(key));
+        cloud.Manage(this,store,key=>Icons.Get(key),SyncConflictDialog.Review);
     }
 }

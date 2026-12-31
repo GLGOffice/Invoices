@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.0-beta.10
+
+- Review competing edits to invoices, clients, categories and prices before Google Drive sync writes any files. Inspect the changed fields and choose the local or Drive version, or skip the record.
+- Preview the result in English or Georgian with per-row Undo, bulk actions, keyboard navigation and explicit upload and download counts.
+- Recheck reviewed copies, back up originals outside the mirror and track last-synced values per directory record. Keep unrelated edits automatic and skipped conflicts pending.
+
 ## 1.0.0-beta.9
 
 - Review all nine Revenue Service fields with **Check against RS.ge** (**Alt+R**). Choose **Use name** to update only the current invoice’s client name.
