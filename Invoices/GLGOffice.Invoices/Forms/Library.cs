@@ -78,7 +78,8 @@ partial class MainForm
     public void DirectoryPath(string path)
     {
         library=path;
-        buttons[Command.Cloud].ToolTipText="Google Drive"+Environment.NewLine+path;
+        var provider=buttons[Command.Cloud];
+        provider.ToolTipText=provider.Text+Environment.NewLine+path;
     }
     public PartyType CurrentClient()=>new(){Name=fields["CName"].Text.Trim(),TaxId=fields["CTaxId"].Text.Trim()};
     public void ChooseClient(List<Customer> clients)

@@ -4,7 +4,7 @@ namespace GLGOffice.Invoices.Services;
 
 public sealed record ArchivedInvoice(string Path, InvoiceType Bill, string Revision)
 {
-    public decimal Amount { get; } = Bill.Items.Sum(line=>line.Quantity*line.UnitPrice);
+    public decimal Amount { get; } = InvoiceAmounts.Total(Bill);
     public string FileName => System.IO.Path.GetFileName(Path);
 }
 

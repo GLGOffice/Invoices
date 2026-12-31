@@ -23,13 +23,13 @@
 
 ## Resolve sync conflicts
 
-Select a row to inspect the changed fields below. An invoice choice covers the entire XML document. Each client, category or price choice covers one record, including all fields of that record. You cannot accidentally mix bank details or individual items from two invoice versions.
+The add-on is labelled **Google Drive**. In conflict review, **Local** is the working copy on this computer and **Remote** is the copy in the selected folder. Select a row to inspect the changed fields below. An invoice choice covers the entire XML document. Each client, category or price choice covers one record, including all fields of that record. You cannot accidentally mix bank details or individual items from two invoice versions.
 
 | Command | Effect after confirmation |
 | --- | --- |
-| Use local | Upload the local version and replace the Drive copy. |
+| Use local | Upload the local version and replace the remote copy. |
 | Skip | Preserve both versions and ask again next sync. |
-| Use Drive | Download the Drive version and replace the local copy. |
+| Use remote | Download the remote version and replace the local copy. |
 
 Bold green marks the version to keep. Red strikethrough marks the version to replace. The footer acts on all pages. **Undo** reopens a single row. Unchosen rows stay pending. Use **Tab**, **Space**, **Ctrl+PgUp** and **Ctrl+PgDn** to work with the keyboard. **Esc** cancels review before any transfers.
 

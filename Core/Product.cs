@@ -36,7 +36,15 @@ public sealed class StockIndex(IEnumerable<Product> products)
         }
         foreach(var (item,rows) in demand)
         {
-            decimal requested=rows.Sum(x=>x.qty);
+            decimal requested;
+            try { requested=rows.Sum(x=>x.qty); }
+            catch(OverflowException)
+            {
+                foreach(var row in rows)result[row.index]=item.Code+" • "+
+                    (System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName=="en"
+                        ? "The combined quantity is too large." : "ჯამური რაოდენობა ზედმეტად დიდია.");
+                continue;
+            }
             if(requested>item.Available)
                 foreach(var row in rows)result[row.index]=(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName=="en" ? $"{item.Code} • {item.Name} — Available {item.Available}, requested {requested} {item.Unit}" : $"{item.Code} • {item.Name} — ნაშთი {item.Available}, მოთხოვნილია {requested} {item.Unit}");
         }

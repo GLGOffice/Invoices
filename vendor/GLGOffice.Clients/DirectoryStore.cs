@@ -128,6 +128,17 @@ public sealed class DirectoryStore
         if(Clients.Records.GroupBy(c=>Contract.Identity(c.TaxId,c.Name)).Any(g=>g.Count()>1))
             throw new InvalidDataException("Duplicate client identity.");
     }
+    RecordSnapshot<Client,Guid>? readClients;
+    RecordSnapshot<Category,Guid>? readCategories;
+    string? source;
+    void Track(string folder)
+    {
+        source=Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder));
+        // Match the default applied by Parse to records imported without a creation date.
+        foreach(var c in Clients.Records)if(c.CreatedUtc==default)c.CreatedUtc=c.UpdatedUtc;
+        readClients=new(Clients.Records,c=>c.Id);
+        readCategories=new(Categories.Records,c=>c.Id);
+    }
     public static DirectoryStore Read(string folder)
     {
         string clients=Path.Combine(folder,"Clients.xml");
@@ -136,6 +147,7 @@ public sealed class DirectoryStore
         if(File.Exists(categories))result.Categories=Parse<CategoryList>(File.ReadAllBytes(categories));
         if(File.Exists(clients))result.Clients=Parse<ClientList>(File.ReadAllBytes(clients));
         result.Validate();
+        result.Track(folder);
         return result;
     }
     public void Merge(DirectoryStore other)
@@ -160,8 +172,24 @@ public sealed class DirectoryStore
         Directory.CreateDirectory(folder);
         using var lease=File.Open(Path.Combine(folder,".clients.lock"),FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None);
         var latest=Read(folder);
-        Merge(latest);
-        Atomic(Path.Combine(folder,CategoryFile),Encode(Categories));
-        Atomic(Path.Combine(folder,"Clients.xml"),Encode(Clients));
+        var pending=new DirectoryStore();
+        if(string.Equals(source,Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder)),
+            OperatingSystem.IsWindows()?StringComparison.OrdinalIgnoreCase:StringComparison.Ordinal))
+        {
+            pending.Categories.Records=readCategories!.Reconcile(Categories.Records,latest.Categories.Records,CategoryFile,x=>x.Label);
+            pending.Clients.Records=readClients!.Reconcile(Clients.Records,latest.Clients.Records,"Clients.xml",x=>x.Name);
+            pending.Validate();
+        }
+        else
+        {
+            // Preserve the timestamp import contract for a newly constructed directory.
+            pending=latest;
+            pending.Merge(this);
+        }
+        Atomic(Path.Combine(folder,CategoryFile),Encode(pending.Categories));
+        Atomic(Path.Combine(folder,"Clients.xml"),Encode(pending.Clients));
+        Clients=pending.Clients;
+        Categories=pending.Categories;
+        Track(folder);
     }
 }

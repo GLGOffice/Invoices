@@ -18,6 +18,7 @@ sealed class TestView : IInvoiceView
     public PartyType CurrentClient()=>Bill.Client;
     public RegisterPick? Choice;
     public RegisterPick? Browse(RegisterPresenter model)=>Choice;
+    public string? ActiveFile;
     public bool Dirty;
     public void Send(Command command) => Requested(command);
     public void Modify() => Changed();
@@ -47,7 +48,7 @@ sealed class TestView : IInvoiceView
     public bool Answer=true; public bool Locked; public void Lock(bool value)=>Locked=value; public bool Confirm(string question) => Answer;
     public string? Choose(Command command, string suggestion) => command == Command.Source ? Path.Combine(AppContext.BaseDirectory, "fixture.xlsx") : Target;
     public Product[] Pick(IEnumerable<Product> catalog) => catalog.Take(3).ToArray();
-    public void Status(string? file, bool dirty, string? source, int count, string? folder) => Dirty = dirty;
+    public void Status(string? file, bool dirty, string? source, int count, string? folder) { ActiveFile=file;Dirty=dirty; }
     public void Error(string message) => LastError = message;
     public void Print(InvoiceType bill, bool preview)
     {

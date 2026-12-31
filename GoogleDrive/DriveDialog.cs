@@ -12,7 +12,6 @@ internal sealed class DriveDialog:Form
     readonly DriveSession drive;
     readonly Workspace store;
     readonly ShowSyncReview? review;
-    readonly string path;
     Library selected;
     readonly Label account=new(){Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleLeft,AutoEllipsis=true,UseMnemonic=false};
     readonly TableLayoutPanel body=new(){Dock=DockStyle.Fill,RowCount=8,ColumnCount=1,Padding=new Padding(8)};
@@ -31,8 +30,9 @@ internal sealed class DriveDialog:Form
     public DriveDialog(Workspace workspace,string home,Func<string,Image> iconLoader,ShowSyncReview? review)
     {
         this.review=review;
-        store=workspace;drive=new(home);path=Path.Combine(home,"Library.xml");
+        store=workspace;drive=new(home);var path=Path.Combine(home,"Library.xml");
         selected=File.Exists(path)?Documents.Load<Library>(path):new();
+        if(!store.Matches(selected))selected=new();
         Text="GLGOffice • Google Drive";StartPosition=FormStartPosition.CenterParent;
         AutoScaleDimensions=new SizeF(96,96);AutoScaleMode=AutoScaleMode.Dpi;
         Font=new Font("Segoe UI",9.25f);
@@ -101,8 +101,8 @@ internal sealed class DriveDialog:Form
     }
     void SelectLibrary(Library value)
     {
-        store.Select(value.Account,value.Folder);
-        Documents.Write(path,value);selected=value;
+        store.SelectAndRemember(value);
+        selected=value;
     }
     void PaintState()
     {
@@ -131,7 +131,7 @@ internal sealed class DriveDialog:Form
         full.Enabled=idle&&!connected&&!drive.Configured;
         cancel.Enabled=!idle;browse.Enabled=idle&&connected;
         use.Enabled=refresh.Enabled=folders.Enabled=name.Enabled=create.Enabled=idle&&connected;
-        sync.Enabled=idle&&connected&&selected.Account==drive.Email&&selected.Folder!=null;
+        sync.Enabled=idle&&connected&&selected.Account==drive.Email&&selected.Folder!=null&&store.Matches(selected);
         if(connected)full.Checked=drive.FullAccess;
         account.Text=(drive.Email??"Google Drive")+"     •     "+(selected.Name??(English ? "Local" : "ლოკალური"));
         status.Text=idle?store.Cache:(English ? "Working…" : "მიმდინარეობს…");
@@ -171,7 +171,7 @@ internal sealed class DriveDialog:Form
             if(Path.GetFileName(file)!=file||file.IndexOfAny(Path.GetInvalidFileNameChars())>=0||files.Count(f=>string.Equals(f.Item.Name,file,StringComparison.OrdinalIgnoreCase))!=1)
                 throw new IOException((English ? "Drive • Check the file name" : "Drive • შეამოწმეთ ფაილის სახელი"));
             _=Documents.Read<GLGOffice.Invoices.Models.InvoiceType>(stream);
-            if(folder.Item.Id!=selected.Folder)SelectLibrary(new(){Account=drive.Email,Folder=folder.Item.Id,Name=folder.Item.Name});
+            if(folder.Item.Id!=selected.Folder||!store.Matches(selected))SelectLibrary(new(){Account=drive.Email,Folder=folder.Item.Id,Name=folder.Item.Name});
             var dest=Path.Combine(store.Cache,file);
             if(File.Exists(dest))
             {
@@ -222,7 +222,8 @@ internal sealed class DriveDialog:Form
     }
     async Task Synchronize(CancellationToken ct)
     {
-        if(folders.SelectedItem is FolderItem focused&&focused.Item.Id!=selected.Folder)
+        if(!store.Matches(selected)||selected.Account!=drive.Email||selected.Folder==null||
+            folders.SelectedItem is FolderItem focused&&focused.Item.Id!=selected.Folder)
             throw new InvalidOperationException((English ? "Click Select to confirm the folder." : "დაადასტურეთ საქაღალდე ღილაკით „არჩევა“."));
         if(MessageBox.Show(this,(English ? $"{selected.Account}  •  {selected.Name}\n\nSync invoices, clients, categories and prices both ways?" : $"{selected.Account}  •  {selected.Name}\n\nინვოისები და Clients.xml + Prices.xml ორივე მიმართულებით გადაიცემა. გაგრძელება?"),Text,MessageBoxButtons.YesNo,MessageBoxIcon.Question)!=DialogResult.Yes)return;
         var remote=drive.Folder(selected.Folder!);

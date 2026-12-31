@@ -42,12 +42,12 @@ public static class InvoicePage
         int pos=theme.TableY+46;
         foreach(var item in bill.Items.Skip(page*Capacity).Take(Capacity))
         {
-            Row(pos,22,[item.Article??"",item.Name,item.Unit??"",item.Quantity.ToString("0.00##########################",CultureInfo.InvariantCulture),Money(item.UnitPrice),Money(item.Quantity*item.UnitPrice)],pos%44==42?"stripe":"light");
+            Row(pos,22,[item.Article??"",item.Name,item.Unit??"",item.Quantity.ToString("0.00##########################",CultureInfo.InvariantCulture),Money(item.UnitPrice),InvoiceAmounts.Line(item.Quantity*item.UnitPrice)+" ₾"],pos%44==42?"stripe":"light");
             pos+=22;
         }
         if(page==Count(bill,theme)-1)
         {
-            Row(pos,22,["","","","ჯამური თანხა დღგ-ს ჩათვლით","",Money(bill.Items.Sum(i=>i.Quantity*i.UnitPrice))],theme.Accent,total:true);
+            Row(pos,22,["","","","ჯამური თანხა დღგ-ს ჩათვლით","",Money(InvoiceAmounts.Total(bill))],theme.Accent,total:true);
         }
         int bankY=pos+theme.FooterGap;
         foreach(var slot in theme.Fields(bill,bankY))

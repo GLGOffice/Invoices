@@ -179,7 +179,7 @@ internal sealed class RegisterForm : Form
         int first=-1;
         foreach(var line in b.Items){
             int i=Lines.Rows.Add(line.Article??"",line.Name,line.Unit??"",line.Quantity.ToString("0.00##########################"),
-                line.UnitPrice.ToString("N2"),(line.Quantity*line.UnitPrice).ToString("N2"));
+                line.UnitPrice.ToString("N2"),InvoiceAmounts.Line(line.Quantity*line.UnitPrice));
             if(RegisterPresenter.MatchesItem(line,Search.Text)){
                 if(first<0)first=i;
                 Lines.Rows[i].DefaultCellStyle.BackColor=Classic.Match;

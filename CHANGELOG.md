@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.0.0-beta.12
+
+- Use Local and Remote throughout sync conflict review in English and Georgian. Keep Google Drive on the add-on, account and folder controls.
+- Keep the selected Google Drive folder paired with its local mirror when saving preferences fails. Block switching folders during sync.
+- Preserve independent edits to clients, categories and prices. Stop conflicting saves before writing any directory records.
+- Protect existing non-invoice XML, including legacy inventory. Coordinate invoice saves with sync and detect removed files.
+- Keep the saved invoice active and offer a retry if updating client details or prices fails.
+- Show fractional line amounts in the editor, register and both print themes. Sum the displayed payable invoice totals in the register.
+- Warn when a combined stock request exceeds the numeric limit.
+
 ## 1.0.0-beta.11
 
 - Preserve the optional V1 entity types and embedded logos introduced in Clients 1.0.0-beta.15. Update both apps on each machine.

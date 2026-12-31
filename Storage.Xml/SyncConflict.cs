@@ -56,7 +56,7 @@ public sealed class SyncConflict
     {
         string Caption(InvoiceType bill)=>(a.Number==b.Number&&file.Contains(bill.Number,StringComparison.Ordinal)?"":bill.Number+"   •   ")+
             string.Create(CultureInfo.InvariantCulture,
-            $"{bill.Date:dd'/'MM'/'yyyy}   •   {bill.Items.Sum(i=>i.Quantity*i.UnitPrice):0.00} ₾\n{bill.Client.Name}");
+            $"{bill.Date:dd'/'MM'/'yyyy}   •   {InvoiceAmounts.Total(bill):0.00} ₾\n{bill.Client.Name}");
         return new(SyncKind.Invoice,file,Caption(a),Caption(b),a,b);
     }
 

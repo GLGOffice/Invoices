@@ -244,7 +244,7 @@ partial class MainForm
             {
                 var n = Numeric(r, 3) * Numeric(r, 4);
                 amount += n;
-                r.Cells[5].Value = Money(n);
+                r.Cells[5].Value = InvoiceAmounts.Line(n)+" ₾";
                 r.ErrorText = "";
             }
             catch (Exception ex)when (ex is InvalidDataException or OverflowException)
@@ -272,7 +272,7 @@ partial class MainForm
             qty.Style.SelectionForeColor=line.ErrorText.Length==0||Classic.Contrast?Color.Empty:Color.White;
             qty.Style.SelectionBackColor=line.ErrorText.Length==0||Classic.Contrast?Color.Empty:Color.FromArgb(159,67,4);
         }
-        amountStatus.Text = valid ? Money(amount) : "—";
+        amountStatus.Text = valid ? Money(InvoiceAmounts.Payable(amount)) : "—";
         sum.Text = SumTitle + "                  " + amountStatus.Text;
     }
 

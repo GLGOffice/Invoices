@@ -76,6 +76,19 @@ public sealed class InvoiceDirectory
         if(Clients.Records.GroupBy(c=>Contract.Identity(c.TaxId,c.Name)).Any(g=>g.Count()>1))
             throw new InvalidDataException("Duplicate client identity.");
     }
+    RecordSnapshot<Client,Guid>? readClients;
+    RecordSnapshot<Category,Guid>? readCategories;
+    RecordSnapshot<LastPrice,(Guid,string,string)>? readPrices;
+    string? source;
+    void Track(string folder)
+    {
+        source=Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder));
+        // Match the default applied by Parse to records imported without a creation date.
+        foreach(var c in Clients.Records)if(c.CreatedUtc==default)c.CreatedUtc=c.UpdatedUtc;
+        readClients=new(Clients.Records,c=>c.Id);
+        readCategories=new(Categories.Records,c=>c.Id);
+        readPrices=new(Prices.Records,p=>(p.ClientId,p.ProductKey,p.Currency));
+    }
     public static InvoiceDirectory Read(string folder)
     {
         string clients=Path.Combine(folder,"Clients.xml"),prices=Path.Combine(folder,"Prices.xml");
@@ -85,6 +98,7 @@ public sealed class InvoiceDirectory
         if(File.Exists(clients))result.Clients=Parse<ClientList>(File.ReadAllBytes(clients));
         if(File.Exists(prices))result.Prices=Parse<PriceList>(File.ReadAllBytes(prices));
         result.Validate();
+        result.Track(folder);
         return result;
     }
     public void Merge(InvoiceDirectory other)
@@ -106,9 +120,27 @@ public sealed class InvoiceDirectory
         Directory.CreateDirectory(folder);
         using var lease=File.Open(Path.Combine(folder,".clients.lock"),FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None);
         var latest=Read(folder);
-        Merge(latest);
-        Atomic(Path.Combine(folder,DirectoryStore.CategoryFile),Encode(Categories));
-        Atomic(Path.Combine(folder,"Clients.xml"),Encode(Clients));
-        Atomic(Path.Combine(folder,"Prices.xml"),Encode(Prices));
+        var pending=new InvoiceDirectory();
+        if(string.Equals(source,Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder)),
+            OperatingSystem.IsWindows()?StringComparison.OrdinalIgnoreCase:StringComparison.Ordinal))
+        {
+            pending.Categories.Records=readCategories!.Reconcile(Categories.Records,latest.Categories.Records,DirectoryStore.CategoryFile,x=>x.Label);
+            pending.Clients.Records=readClients!.Reconcile(Clients.Records,latest.Clients.Records,"Clients.xml",x=>x.Name);
+            pending.Prices.Records=readPrices!.Reconcile(Prices.Records,latest.Prices.Records,"Prices.xml",x=>x.ProductKey);
+            pending.Validate();
+        }
+        else
+        {
+            // Preserve the timestamp import contract for a newly constructed directory.
+            pending=latest;
+            pending.Merge(this);
+        }
+        Atomic(Path.Combine(folder,DirectoryStore.CategoryFile),Encode(pending.Categories));
+        Atomic(Path.Combine(folder,"Clients.xml"),Encode(pending.Clients));
+        Atomic(Path.Combine(folder,"Prices.xml"),Encode(pending.Prices));
+        Prices=pending.Prices;
+        Clients=pending.Clients;
+        Categories=pending.Categories;
+        Track(folder);
     }
 }

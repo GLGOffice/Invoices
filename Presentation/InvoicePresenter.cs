@@ -157,6 +157,55 @@ public sealed class InvoicePresenter
         dirty = false;
     }
 
+    void OpenInvoice(string path)
+    {
+        // Keep the original stable until both parsing and hashing finish.
+        using var read=File.OpenRead(path);
+        Show(documents.Open(path),path);
+    }
+
+    void SaveInvoice(string target,InvoiceType bill)
+    {
+        if(!target.EndsWith(".xml",StringComparison.OrdinalIgnoreCase))throw new IOException("XML only");
+        string name=Path.GetFileName(target);
+        if(Workspace.Reserved(name))throw new IOException(name+(English ? " — Protected file" : " — დაცული ფაილი"));
+        using(Workspace.InvoiceWriter(target))
+        {
+            bool exists=File.Exists(target);
+            if(copyDraft&&exists)
+                throw new IOException(English ? "Choose a new file name for the copy." : "ასლისთვის აირჩიეთ ახალი ფაილის სახელი.");
+            if(string.Equals(target,filename,StringComparison.OrdinalIgnoreCase))
+            {
+                if(!exists||Workspace.Hash(File.ReadAllBytes(target))!=loadedHash)
+                    throw new IOException(English ? "The file changed or was deleted. Save under another name." : "ფაილი შეიცვალა ან წაიშალა. შეინახეთ სხვა სახელით.");
+            }
+            else if(exists)
+            {
+                // Save As may replace only an invoice the storage provider can open.
+                try { _=documents.Open(target); }
+                catch(Exception e) when(e is InvalidDataException or System.Xml.XmlException or System.Xml.Schema.XmlSchemaException or InvalidOperationException)
+                {
+                    throw new IOException(English ? "Cannot replace this file. Choose a new invoice name." : "ამ ფაილის ჩანაცვლება შეუძლებელია. აირჩიეთ ინვოისის ახალი სახელი.");
+                }
+            }
+            if(exists)documents.Save(target,bill);
+            else documents.Create(target,bill);
+            filename=target;
+            copyDraft=false;
+            dirty=false;
+            loadedHash=null;
+            loadedHash=Workspace.Hash(File.ReadAllBytes(target));
+        }
+        try { store.Remember(bill); }
+        catch(Exception ex)
+        {
+            view.Error((English
+                ? "Invoice saved. Clients.xml or Prices.xml could not be updated. Save again to retry."
+                : "ინვოისი შენახულია. Clients.xml ან Prices.xml ვერ განახლდა. ხელახლა სცადეთ შენახვა.")
+                +Environment.NewLine+ex.GetBaseException().Message);
+        }
+    }
+
     void Browse(bool history)
     {
         var choice=view.Browse(new RegisterPresenter(store.Cache,view.CurrentClient(),history,filename));
@@ -251,10 +300,10 @@ public sealed class InvoicePresenter
                     if(store.DriveProducts is { } loaded){
                         catalog=loaded;store.Stock=new(catalog);view.StockChanged(store.Stock);
                     }
-                    if(store.DriveInvoice is string chosen)Show(documents.Open(chosen),chosen);
+                    if(store.DriveInvoice is string chosen)OpenInvoice(chosen);
                     else if(prior!=store.Cache)NewInvoice();
                     else if(filename!=null && File.Exists(filename)&&Workspace.Hash(File.ReadAllBytes(filename))!=loadedHash)
-                        Show(documents.Open(filename),filename);
+                        OpenInvoice(filename);
                     break;
                 case Command.New:
                     if (MayClose())
@@ -262,7 +311,7 @@ public sealed class InvoicePresenter
                     break;
                 case Command.Open:
                     if (view.Choose(c, "")is string file && MayClose())
-                        Show(documents.Open(file), file);
+                        OpenInvoice(file);
                     break;
                 case Command.Save:
                 case Command.SaveAs:
@@ -273,18 +322,7 @@ public sealed class InvoicePresenter
                     target ??= view.Choose(Command.SaveAs, "Invoice-" + string.Concat(bill.Number.Where(char.IsLetterOrDigit)) + ".xml");
                     if (target != null)
                     {
-                        if(!target.EndsWith(".xml",StringComparison.OrdinalIgnoreCase))throw new IOException("XML only");
-                        if(Workspace.Reserved(Path.GetFileName(target)))throw new IOException((English ? "Clients.xml — Protected file" : "Clients.xml — დაცული ფაილი"));
-                        if(string.Equals(target,filename,StringComparison.OrdinalIgnoreCase) && File.Exists(target)&&Workspace.Hash(File.ReadAllBytes(target))!=loadedHash)
-                            throw new IOException((English ? "The file changed. Save under another name." : "ფაილი შეიცვალა. შეინახეთ სხვა სახელით."));
-                        if(copyDraft&&File.Exists(target))throw new IOException((English ? "Choose a new file name for the copy." : "ასლისთვის აირჩიეთ ახალი ფაილის სახელი."));
-                        if(copyDraft)documents.Create(target,bill);
-                        else documents.Save(target,bill);
-                        copyDraft=false;
-                        loadedHash=Workspace.Hash(File.ReadAllBytes(target));
-                        store.Remember(bill);
-                        filename = target;
-                        dirty = false;
+                        SaveInvoice(target,bill);
                     }
 
                     break;
