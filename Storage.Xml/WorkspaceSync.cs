@@ -13,7 +13,7 @@ public partial class Workspace
     static byte[]? ReadIfPresent(string path)=>File.Exists(path)?File.ReadAllBytes(path):null;
     static string? Digest(byte[]? data)=>data==null?null:Hash(data);
     static ILookup<string,Entry> Index(List<Entry> list)=>
-        list.Where(e=>Safe(e.Name)).ToLookup(e=>e.Name,StringComparer.OrdinalIgnoreCase);
+        list.Where(e=>Safe(e.Name)||ClientLogo.IsFileName(e.Name)).ToLookup(e=>e.Name,StringComparer.OrdinalIgnoreCase);
     static Entry? FindEntry(ILookup<string,Entry> entries,string name)=>
         entries[name].Count()>1 ? throw new IOException(Message("Duplicate names on Drive","Drive-ზე სახელი მეორდება")) :
         entries[name].SingleOrDefault();
@@ -37,7 +37,7 @@ public partial class Workspace
     {
         string root=Root;
         var entries=Index(await remote.List(ct));
-        var names=entries.Select(x=>x.Key).Concat(Directory.GetFiles(Cache).Select(f=>Path.GetFileName(f)).Where(Safe))
+        var names=entries.Select(x=>x.Key).Where(Safe).Concat(Directory.GetFiles(Cache).Select(f=>Path.GetFileName(f)).Where(Safe))
             .Distinct(StringComparer.OrdinalIgnoreCase).Where(n=>!Reserved(n));
         List<string> messages=[];
         List<InvoiceChange> invoices=[];
@@ -229,6 +229,32 @@ public partial class Workspace
         if((contested||plan.Legacy)&&changes.Count>0)
             foreach(var file in plan.Files) Backup(backup,file.Name,file.Local,file.Cloud);
 
+        // A skipped client must not publish its unconfirmed image. Copy only
+        // files referenced by the same resolved record on both sides.
+        var shared=comparison.Local.Clients.Records.Where(x=>x.Logo?.Href!=null)
+            .Select(x=>(x.Id,x.Logo!.Href)).Intersect(comparison.Drive.Clients.Records.Select(x=>(x.Id,x.Logo?.Href)));
+        foreach(string name in shared.Select(pair=>pair.Item2!).Distinct()){
+            ct.ThrowIfCancellationRequested();
+            var entry=FindEntry(entries,name);
+            string path=Path.Combine(Cache,name);
+            if(File.Exists(path)){
+                if(entry!=null) continue;
+                var data=ClientLogo.ReadFile(Cache,name);
+                progress.Report(name);
+                await remote.Put(name,data,null,ct);
+                messages.Add("↑ "+name);
+            }else{
+                if(entry==null)throw new InvalidDataException(Message("Missing logo","ლოგო ვერ მოიძებნა")+" • "+name);
+                progress.Report(name);
+                var data=await remote.Get(entry,ct);
+                ct.ThrowIfCancellationRequested();
+                ClientLogo.CheckPng(data);
+                CheckSnapshot(ClientLogo.FileName(data)==name);
+                InvoiceDirectory.Atomic(path,data);
+                messages.Add("↓ "+name);
+            }
+        }
+        ct.ThrowIfCancellationRequested();
         foreach(var change in changes) {
             if(change.Cloud==null) continue;
             ct.ThrowIfCancellationRequested();

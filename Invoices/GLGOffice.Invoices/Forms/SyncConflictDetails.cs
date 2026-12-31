@@ -64,7 +64,8 @@ internal sealed partial class SyncConflictDialog
             Details.Rows.Clear();
             foreach(var diff in row.Differences) {
                 string field=Field(diff.Field,diff.ProductName);
-                int index=Details.Rows.Add(field,diff.Local??"—",diff.Drive??"—");
+                string? local=Display(diff.Field,diff.Local),drive=Display(diff.Field,diff.Drive);
+                int index=Details.Rows.Add(field,local??"—",drive??"—");
                 var cells=Details.Rows[index].Cells;
                 cells[0].ToolTipText=diff.Article==null?field:field+Environment.NewLine+L.Sku+" • "+diff.Article;
                 void Style(int col,ValueMark mark,string? value) {
@@ -73,14 +74,23 @@ internal sealed partial class SyncConflictDialog
                     (style.Font,style.ForeColor,style.BackColor)=ComparisonStyle.Colors(mark,index%2==0?Luna.Paper:Luna.Wash);
                     cells[col].ToolTipText=value;
                 }
-                Style(1,commands.Local.Mark,diff.Local);
-                Style(2,commands.Other.Mark,diff.Drive);
+                Style(1,commands.Local.Mark,local);
+                Style(2,commands.Other.Mark,drive);
             }
             if(row.Differences.Count==0)
                 Details.Rows.Add(T("XML formatting only","მხოლოდ XML ფორმატი"),"—","—");
             Details.ClearSelection();
         } finally { Details.ResumeLayout(true); }
     }
+
+    static string? Display(string path,string? value)=>path!="EntityType"?value:value switch {
+        "Auto"=>T("Automatic","ავტომატური"), "Individual"=>T("Private individual","ფიზიკური პირი"),
+        "Company"=>T("Company","კომპანია"), "SmallBusiness"=>T("Small business","მცირე ბიზნესი"),
+        "Government"=>T("Government","სახელმწიფო უწყება"), "Market"=>T("Market / shop","მარკეტი / მაღაზია"),
+        "Warehouse"=>T("Warehouse","საწყობი"), "Workshop"=>T("Workshop","სახელოსნო"),
+        "Factory"=>T("Factory","ქარხანა"), "Branch"=>T("Branch","ფილიალი"),
+        "Group"=>T("Group","ჯგუფი"), "Transport"=>T("Transport","ტრანსპორტი"), _=>value
+    };
 
     static string Field(string path,string? productName=null)=>string.Join(" • ",path.Split('.').Select(part=>{
         var split=part.IndexOf('[');
@@ -98,6 +108,8 @@ internal sealed partial class SyncConflictDialog
             "IsTaxPayer"=>T("Taxpayer","გადასახადის გადამხდელი"), "CategoryIds"=>T("Category","კატეგორია"),
             "ParentId"=>T("Parent","მშობელი"), "Phones"=>L.Phone, "Emails"=>T("Email","ელფოსტა"),
             "Value"=>T("Value","მნიშვნელობა"), "IsPrimary"=>T("Primary","ძირითადი"), "Person"=>T("Person","პირი"),
+            "Logo"=>T("Logo","ლოგო"), "Data"=>T("Embedded image","ჩაშენებული სურათი"),
+            "Href"=>T("Linked image","მიბმული სურათი"), "EntityType"=>T("Entity type","სუბიექტის ტიპი"),
             "Metadata"=>T("Metadata","მეტამონაცემები"), "Key"=>T("Key","გასაღები"),
             "Links"=>T("Link","კავშირი"), "TargetId"=>T("Target","სამიზნე"),
             "Locations" or "Addresses"=>L.Address, "Contacts"=>T("Contact","კონტაქტი"),

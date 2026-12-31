@@ -72,7 +72,8 @@ public sealed class DirectoryStore
         var schema=new XmlSchemaSet{XmlResolver=null};
         schema.Add(ns,reader);
         xml.Validate(schema,null);
-        using var data=xml.CreateReader();
+        // The LINQ reader lacks ReadElementContentAsBase64. Reopen the validated bytes with the same restrictions.
+        using var data=XmlReader.Create(new MemoryStream(bytes),input.Settings);
         var value=(T)new XmlSerializer(typeof(T)).Deserialize(data)!;
         if(value is ClientList c && c.Records.Any(x=>x.Id==Guid.Empty||x.UpdatedUtc.Kind!=DateTimeKind.Utc))
             throw new InvalidDataException("Expected nonempty client ID and UTC timestamp.");

@@ -76,6 +76,7 @@ public partial class Client
         }
         if(CreatedUtc!=default && (CreatedUtc.Kind!=DateTimeKind.Utc||CreatedUtc>UpdatedUtc))
             throw new InvalidDataException("Invalid creation date.");
+        Logo?.Validate();
         Unique(Metadata.Select(x=>x.Key));
         foreach(IEnumerable<Contact> group in new IEnumerable<Contact>[]{Phones,Emails,Locations})
         {

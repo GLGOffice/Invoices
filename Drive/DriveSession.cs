@@ -132,7 +132,7 @@ internal sealed class DriveFolder(DriveSession session,string folder) : IRemoteF
     public async Task Put(string name,byte[] data,Entry? previous,CancellationToken ct)
     {
         var media=new ByteArrayContent(data);
-        media.Headers.ContentType=new("application/xml");
+        media.Headers.ContentType=new(name.EndsWith(".png",StringComparison.Ordinal)?"image/png":"application/xml");
         if(previous!=null)
         {
             var id=DriveSession.Id(previous.Id);

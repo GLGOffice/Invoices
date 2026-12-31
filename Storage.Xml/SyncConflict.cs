@@ -88,6 +88,10 @@ public sealed class SyncConflict
                     foreach(var item in node.EnumerateArray()) Visit(item,$"{path}[{++i}]");
                     break;
                 case JsonValueKind.Null: break;
+                case JsonValueKind.String when path=="Logo.Data":
+                    var png=node.GetBytesFromBase64();
+                    result.Add(path,$"PNG • {png.Length} B • {Workspace.Hash(png)[..16]}");
+                    break;
                 case JsonValueKind.String when path=="Date"&&node.TryGetDateTime(out var date):
                     result.Add(path,date.ToString("dd'/'MM'/'yyyy",CultureInfo.InvariantCulture));
                     break;
@@ -98,6 +102,7 @@ public sealed class SyncConflict
             }
         }
         Visit(JsonSerializer.SerializeToElement(value),"");
+        if(value is Client client)result["EntityType"]=client.EntityType.ToString();
         return result;
     }
 }

@@ -6,6 +6,8 @@ Press **F1** for the keyboard guide. The header shows the current number, date, 
 
 Use the globe menu or **Alt+L** to switch between **ქართული** and **English**. Georgian is the default. Each application remembers its own preference on this computer. Switching languages preserves the current draft, including unsaved fields. User data and XML values stay as entered. Windows supplies the language of system dialogs. The printed invoice and PDFs keep the selected theme’s original text and layout.
 
+Use Clients 1.0.0-beta.15 with Invoices 1.0.0-beta.11 or later on all machines for V1 entity types and logos. Sync from Invoices after saving the directory. Client logos stay in the directory and do not change the invoice seller artwork.
+
 ## Create an invoice
 
 1. Fill in the seller and bank details. Use the seller profile action to reuse the values for new invoices. Your existing local Profile.xml takes precedence over the generic public defaults.
