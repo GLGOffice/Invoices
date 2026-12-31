@@ -15,7 +15,7 @@ public partial class Workspace
     static ILookup<string,Entry> Index(List<Entry> list)=>
         list.Where(e=>Safe(e.Name)||ClientLogo.IsFileName(e.Name)).ToLookup(e=>e.Name,StringComparer.OrdinalIgnoreCase);
     static Entry? FindEntry(ILookup<string,Entry> entries,string name)=>
-        entries[name].Count()>1 ? throw new IOException(Message("Duplicate names on Drive","Drive-ზე სახელი მეორდება")) :
+        entries[name].Count()>1 ? throw new IOException(Message("Duplicate names in the remote folder","დისტანციურ საქაღალდეში სახელი მეორდება")) :
         entries[name].SingleOrDefault();
     static void CheckSnapshot(bool matches)
     {
@@ -105,6 +105,7 @@ public partial class Workspace
                 var action=item.Conflict==null ? (item.Download==null?SyncChoice.Local:SyncChoice.Drive)
                     : choices.GetValueOrDefault(item.Conflict,SyncChoice.Skip);
                 if(action==SyncChoice.Skip && review!=null) { Skipped(item.Name); continue; }
+                CheckSnapshot(root==Root);
                 string file=Path.Combine(Cache,item.Name);
                 CheckSnapshot(FindEntry(entries,item.Name)==item.Entry);
                 var local=ReadIfPresent(file);
@@ -129,7 +130,12 @@ public partial class Workspace
                     progress.Report(item.Name);
                     CheckSnapshot(Digest(ReadIfPresent(file))==item.Local);
                     if(action==SyncChoice.Local) await remote.Put(item.Name,next!,item.Entry,ct);
-                    else InvoiceDirectory.Atomic(file,next!);
+                    else
+                    {
+                        using var writer=InvoiceWriter(file);
+                        CheckSnapshot(Digest(ReadIfPresent(file))==item.Local);
+                        InvoiceDirectory.Atomic(file,next!);
+                    }
                     messages.Add((action==SyncChoice.Local?"↑ ":"↓ ")+item.Name);
                 }
                 InvoiceDirectory.Atomic(item.State,Encoding.UTF8.GetBytes(Hash(next!)));
@@ -139,7 +145,7 @@ public partial class Workspace
         if(directory!=null) {
             foreach(var row in directory.Comparison.Conflicts)
                 if(choices.GetValueOrDefault(row,SyncChoice.Skip)==SyncChoice.Skip) Skipped(row.Name);
-            try { await ApplyDirectory(directory,choices,entries,remote,progress,messages,backup,ct); }
+            try { CheckSnapshot(root==Root); await ApplyDirectory(directory,choices,entries,remote,progress,messages,backup,ct); }
             catch(Exception e) when(e is not OperationCanceledException) { Error("Clients.xml / Prices.xml",e); }
         }
         if(Directory.Exists(backup)) messages.Add(Message("Backups","სარეზერვო ასლები")+" • "+backup);
@@ -219,8 +225,8 @@ public partial class Workspace
             if(writeLocal||writeDrive) changes.Add((file,writeLocal?local:null,writeDrive?cloud:null));
         }
 
-        // Save() merges by timestamp. A deliberate choice of the older version
-        // must survive, so verify the snapshot under the same writer lease instead.
+        // A deliberate choice of the older version must survive. Verify the
+        // complete reviewed snapshot under the same writer lease as Save().
         using var lease=File.Open(Path.Combine(Cache,".clients.lock"),FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None);
         CheckSnapshot(Digest(ReadIfPresent(plan.State))==Digest(plan.Baseline));
         foreach(var file in plan.Files)
@@ -268,7 +274,7 @@ public partial class Workspace
             InvoiceDirectory.Atomic(Path.Combine(Cache,change.Pair.Name),change.Local);
             messages.Add("↓ "+change.Pair.Name);
         }
-        DirectoryData=comparison.Local;
+        DirectoryData=InvoiceDirectory.Read(Cache);
         InvoiceDirectory.Atomic(plan.State,comparison.State);
     }
 }

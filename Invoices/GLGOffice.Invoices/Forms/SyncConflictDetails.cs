@@ -25,7 +25,7 @@ internal sealed partial class SyncConflictDialog
         Details.DefaultCellStyle.WrapMode=DataGridViewTriState.True;
         Details.DefaultCellStyle.Padding=new Padding(4,3,4,3);
         Details.DefaultCellStyle.Alignment=DataGridViewContentAlignment.MiddleLeft;
-        foreach(string title in new[]{T("Changed field","შეცვლილი ველი"),T("Local","ლოკალური"),"Google Drive"})
+        foreach(string title in new[]{T("Changed field","შეცვლილი ველი"),LocalLabel,RemoteLabel})
             Details.Columns.Add(new DataGridViewTextBoxColumn{HeaderText=title,SortMode=DataGridViewColumnSortMode.NotSortable});
         // Long product names share this column with the translated field label.
         Details.Columns[0].FillWeight=110;
@@ -54,8 +54,8 @@ internal sealed partial class SyncConflictDialog
         detailTitle.Text=KindName(row.Kind)+"   •   "+row.Name;
         hints.SetToolTip(detailTitle,detailTitle.Text);
         decision.Text=Choice(row) switch {
-            SyncChoice.Local=>T("Local → Google Drive","ლოკალური → Google Drive"),
-            SyncChoice.Drive=>T("Google Drive → Local","Google Drive → ლოკალური"),
+            SyncChoice.Local=>LocalLabel+" → "+RemoteLabel,
+            SyncChoice.Drive=>RemoteLabel+" → "+LocalLabel,
             SyncChoice.Skip=>T("Skipped","გამოტოვებულია"),
             _=>T("Undecided","ასარჩევია")
         };

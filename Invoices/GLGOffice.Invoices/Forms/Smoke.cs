@@ -368,6 +368,8 @@ partial class MainForm
     }
     void VerifyOfflineDrive()
     {
+        if(buttons[Command.Cloud].Text!="Google Drive"||!buttons[Command.Cloud].ToolTipText!.Contains("Google Drive"))
+            throw new InvalidOperationException("Sync provider must be identifiable on the toolbar");
         var temp=Directory.CreateTempSubdirectory();
         Exception? failure=null;
         bool shown=false;

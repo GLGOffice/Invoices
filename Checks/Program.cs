@@ -29,6 +29,24 @@ try
     Test(other.Prices.Records.Single().ClientId==id&&old.Contains("clients:prices"),"Legacy price namespace migration");
     other.Prices.Records[0].Amount=0;other.Prices.Records[0].UpdatedUtc=now.AddMinutes(1);
     db.Merge(other);Assert(db.Prices.Records.Single().Amount==0,"Newest price wins");
+    var priceFolder=temp.CreateSubdirectory("prices-edit").FullName;
+    db.Save(priceFolder);
+    var editing=InvoiceDirectory.Read(priceFolder);
+    var concurrent=InvoiceDirectory.Read(priceFolder);
+    concurrent.Prices.Records.Single().Amount=19;
+    concurrent.Save(priceFolder);
+    editing.Prices.Records.Single().Amount=25;
+    editing.Clients.Records.Single().Name="Pending";
+    Reject(()=>editing.Save(priceFolder),"Refuse a stale price edit");
+    var stored=InvoiceDirectory.Read(priceFolder);
+    Test(stored.Prices.Records.Single().Amount==19&&stored.Clients.Records.Single().Name=="Demo"&&editing.Prices.Records.Single().Amount==25,
+        "Reject the whole conflicting price edit before writing clients");
+    var directory=GLGOffice.Clients.DirectoryStore.Read(priceFolder);
+    directory.Clients.Records.Single().City="Updated independently";
+    directory.Save(priceFolder);
+    stored.Prices.Records.Single().Amount=12;
+    stored.Save(priceFolder);
+    Test(InvoiceDirectory.Read(priceFolder).Clients.Records.Single().City=="Updated independently","Editing a price preserves concurrent client changes");
     db.Prices.Records.Add(db.Prices.Records[0]);Reject(db.Validate,"Duplicate price");db.Prices.Records.RemoveAt(1);
     db.Prices.Records[0].Amount=1.111m;Reject(db.Validate,"Reject excess precision");
     db.Prices.Records[0].Amount=-1;Reject(db.Validate,"Reject negative");
@@ -87,6 +105,20 @@ try
     var copy = Documents.Load<InvoiceType>(path);
     Test(copy.Supplier.Name == seller.Name && copy.Note == bill.Note && copy.Client.TaxId == "001234567" && copy.Items.Count == 2 && copy.Items[0].Quantity == 1.25m, "XML v1 round trip");
     Test(copy.Items.Sum(x => x.Quantity * x.UnitPrice) == 12.4875m, "Decimal total");
+    {
+        var fractional=Documents.Load<InvoiceType>(path);
+        fractional.Items=[new(){Name="A",Quantity=.5m,UnitPrice=.01m},new(){Name="B",Quantity=.5m,UnitPrice=.01m}];
+        Test(InvoiceAmounts.Total(fractional)==.01m&&InvoiceAmounts.Line(1234.5m)=="1,234.50","Invoice rounds once and preserves ordinary two-place formatting");
+        foreach(var theme in new[]{InvoiceTheme.Classic,InvoiceTheme.Compact})
+        {
+            var marks=InvoicePage.Layout(fractional,0,theme);
+            Test(marks.Count(m=>m.Text=="0.005 ₾")==2&&marks.Last(m=>m.Text.EndsWith("₾")).Text=="0.01 ₾",
+                "Fractional line amounts explain the printed invoice total");
+        }
+        fractional.Items.RemoveAt(1);
+        var row=new ArchivedInvoice(path,fractional,"revision");
+        Test(row.Amount*2==.02m&&row.Amount.ToString("N2")==.005m.ToString("N2"),"Register sums payable invoice totals at the same precision as print");
+    }
     await SyncChecks.Run(temp.FullName,path,Test);
     var migration=new Workspace(Path.Combine(temp.FullName,"legacy"));
     migration.Select();
@@ -208,6 +240,26 @@ try
     view.Modify();
     view.Send(Command.SaveAs);
     Test(!view.Dirty && Documents.Load<InvoiceType>(path).Supplier.Name == "New seller", "Presenter export");
+    {
+        var original=File.ReadAllBytes(path);
+        var oldStock=Path.Combine(temp.FullName,"old-stock.xml");
+        File.WriteAllText(oldStock,"<Inventory version='0.1'/>");
+        view.Target=oldStock;view.LastError=null;view.Modify();view.Send(Command.SaveAs);
+        Test(File.ReadAllText(oldStock)=="<Inventory version='0.1'/>"&&view.LastError!=null&&view.Dirty&&view.ActiveFile==path,
+            "Save As cannot overwrite an inventory file or change the active invoice");
+        var saved=Path.Combine(temp.FullName,"saved-separately.xml");
+        view.Target=saved;view.LastError=null;
+        using(var blocked=File.Open(Path.Combine(view.Folder,".clients.lock"),FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None))
+            view.Send(Command.SaveAs);
+        Test(!view.Dirty&&view.ActiveFile==saved&&File.Exists(saved)&&view.LastError?.Contains("Prices.xml")==true,
+            "A failed sidecar write reports partial success and keeps the saved invoice active");
+        view.LastError=null;view.Bill.Number="01009";view.Modify();view.Send(Command.Save);
+        Test(view.LastError==null&&!view.Dirty&&Documents.Load<InvoiceType>(saved).Number=="01009"&&File.ReadAllBytes(path).SequenceEqual(original),
+            "Retry after sidecar failure saves to the new file only");
+        File.Delete(saved);view.Modify();view.Send(Command.Save);
+        Test(view.Dirty&&view.LastError!=null&&!File.Exists(saved),"Deleted invoices require Save As");
+        view.LastError=null;view.Target=path;view.Send(Command.Open);view.Send(Command.EditInvoice);
+    }
     view.Send(Command.Profile);
     view.Send(Command.New);
     Test(view.Bill.Supplier.Name == "New seller" && view.Bill.Client.Name == "" && view.Bill.Items.Count == 0, "Reusable seller profile");
@@ -274,6 +326,9 @@ try
         Test(Warehouse.Read(workbook).All(x=>x.Available==null)&&originalBytes.SequenceEqual(File.ReadAllBytes(workbook)),
             "Legacy workbook is read-only and missing quantities stay unknown");
     var stock=new StockIndex([new("001","A","kg",2,3),new("001","B","kg",4,10),new("002","C","kg",0)]);
+    var extreme=new StockIndex([new("1","Demo","kg",0,decimal.MaxValue)]);
+    Test(extreme.Warnings([new(){Article="1",Quantity=decimal.MaxValue},new(){Article="1",Quantity=1}]).Count==2,
+        "Extreme combined quantities warn instead of crashing the stock preview");
     var warnings=stock.Warnings([new(){Article="001",Name="A",Unit="kg",Quantity=2},
         new(){Article="001",Name="B",Unit="kg",Quantity=10},
         new(){Article="001",Name="A",Unit="kg",Quantity=2},new(){Article="002",Name="C",Quantity=5}]);

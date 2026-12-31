@@ -8,6 +8,16 @@ Use the globe menu or **Alt+L** to switch between **ქართული** and 
 
 Use Clients 1.0.0-beta.15 with Invoices 1.0.0-beta.11 or later on all machines for V1 entity types and logos. Sync from Invoices after saving the directory. Client logos stay in the directory and do not change the invoice seller artwork.
 
+## Windows requirements
+
+Install the **x64 [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0)**. The ZIP is framework-dependent. Use a serviced Windows 11 release for new installations. For older PCs, [Microsoft lists](https://github.com/dotnet/core/blob/main/release-notes/10.0/supported-os.md) Windows 10 Enterprise 1607, 1809 and 21H2. Check the exact edition and lifecycle. [2016 LTSB](https://learn.microsoft.com/lifecycle/products/windows-10-2016-ltsb) requires ESU after October 2026. [LTSC 2019](https://learn.microsoft.com/lifecycle/products/windows-10-enterprise-ltsc-2019) has extended support through 9 January 2029.
+
+The SDK's Windows 7.0 API target does not certify Windows 7 or 8.1. CI tests the current Windows runner. Test printing, fonts, display scaling and online services on the actual deployment image before rollout.
+
+## Totals and concurrent edits
+
+The invoice total sums the exact decimal products and rounds once to two places. A half-tetri line appears as 0.005 GEL. The register sums each invoice’s payable amount. Saving over a changed or deleted file requires a new name. Copy any conflicting price edits before reopening the editor. If only the client or price update fails, the invoice is already saved. Save again to retry the update.
+
 ## Create an invoice
 
 1. Fill in the seller and bank details. Use the seller profile action to reuse the values for new invoices. Your existing local Profile.xml takes precedence over the generic public defaults.

@@ -108,6 +108,11 @@ public partial class Workspace(string home)
         return catalog.Select(p=>prices[Stock.PriceKey(p.Code,p.Name,p.Unit)].FirstOrDefault() is Price price?
             p with{Price=price.Amount}:p);
     }
+    // Serialize the application's check-and-replace operations with sync.
+    public static FileStream InvoiceWriter(string file)=>
+        File.Open(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(file))!,".invoices.lock"),new FileStreamOptions {
+            Mode=FileMode.CreateNew,Access=FileAccess.ReadWrite,Share=FileShare.None,Options=FileOptions.DeleteOnClose
+        });
     public static string Hash(byte[] bytes)=>Convert.ToHexString(SHA256.HashData(bytes));
     public static bool Reserved(string name)=>name.Equals(DirectoryStore.CategoryFile,StringComparison.OrdinalIgnoreCase)||name.Equals("Clients.xml",StringComparison.OrdinalIgnoreCase)||name.Equals("Prices.xml",StringComparison.OrdinalIgnoreCase);
     static bool Safe(string n)=>n.EndsWith(".xml",StringComparison.OrdinalIgnoreCase)&&n.Length<=180&&n.Length>4&&

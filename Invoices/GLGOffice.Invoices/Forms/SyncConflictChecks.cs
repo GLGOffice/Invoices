@@ -36,6 +36,14 @@ partial class MainForm
                 !dialog.Details.Rows[0].Cells[0].Value!.ToString()!.Contains(local.Items[0].Name)||
                 rows.Any(r=>r.Commands.Count!=3||r.Commands.Values.Any(b=>!b.Visible||!b.Enabled||b.Image==null)))
                 throw new InvalidOperationException("Invalid sync review");
+            string remoteLabel=L.English?"Remote":"დისტანციური";
+            var bulk=dialog.Bulk[right];
+            if(dialog.Text.Contains("Drive")||dialog.Details.Columns[2].HeaderText!=remoteLabel||
+                bulk.Text!=(L.English?"Use remote":remoteLabel)||
+                dialog.Bulk.Values.Any(b=>b.AccessibleDescription?.Contains("Drive")==true)||
+                rows.Any(r=>r.Other.AccessibleName?.Contains("Drive")==true||
+                    r.Commands.Values.Any(b=>b.AccessibleDescription?.Contains("Drive")==true)))
+                throw new InvalidOperationException("Conflict review must be provider independent");
             CaptureWindow(dialog,"ConflictsInitial");
             dialog.Bulk[right].PerformClick();
             if(rows.Any(r=>!r.Undo.Visible||!r.Local.Font.Strikeout||!r.Other.Font.Bold))
@@ -58,7 +66,8 @@ partial class MainForm
                 throw new InvalidOperationException("Example invoice differences should fit at the default size");
             CaptureWindow(dialog,"Conflicts");
             dialog.Apply.PerformClick();
-            if(asked==null||dialog.DialogResult!=DialogResult.None||dialog.Choices.Count!=4)
+            if(asked==null||asked.Contains("Drive")||!asked.Contains(L.English?"Remote copies":"დისტანციური ასლები")||
+                dialog.DialogResult!=DialogResult.None||dialog.Choices.Count!=4)
                 throw new InvalidOperationException("Declined sync review lost pending choices");
             dialog.Size=dialog.MinimumSize;
             Application.DoEvents();

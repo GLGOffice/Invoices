@@ -101,7 +101,7 @@ public static class Documents
         foreach (var i in bill.Items)
             if (string.IsNullOrWhiteSpace(i.Name) || i.Quantity <= 0 || i.UnitPrice < 0 || decimal.Round(i.UnitPrice, 2) != i.UnitPrice)
                 throw new InvalidDataException((System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName=="en" ? $"Row {bill.Items.IndexOf(i) + 1} — Check the name, quantity and price." : $"სტრიქონი {bill.Items.IndexOf(i) + 1} — შეამოწმეთ დასახელება, რაოდენობა და ფასი."));
-        _ = bill.Items.Sum(i => i.UnitPrice * i.Quantity);
+        _ = InvoiceAmounts.Total(bill);
     }
 
     public static void Write<T>(string file, T value, bool overwrite=true)

@@ -13,10 +13,12 @@ internal sealed partial class SyncConflictDialog : Form
     readonly Panel detailsPanel;
     readonly Panel body=new(){Dock=DockStyle.Fill,Padding=new Padding(8,0,8,7),TabIndex=0};
     static string T(string en,string ka)=>L.English?en:ka;
+    static string LocalLabel=>T("Local","ლოკალური");
+    static string RemoteLabel=>T("Remote","დისტანციური");
     static string Title(SyncChoice choice)=>choice switch {
-        SyncChoice.Local=>T("Use local","ლოკალური"),
+        SyncChoice.Local=>T("Use local",LocalLabel),
         SyncChoice.Skip=>T("Skip","გამოტოვება"),
-        SyncChoice.Drive=>T("Use Drive","Drive-იდან"),
+        SyncChoice.Drive=>T("Use remote",RemoteLabel),
         _=>throw new ArgumentOutOfRangeException(nameof(choice))
     };
     static string IconKey(SyncChoice choice)=>choice switch {
@@ -24,9 +26,9 @@ internal sealed partial class SyncConflictDialog : Form
         _=>throw new ArgumentOutOfRangeException(nameof(choice))
     };
     static string Description(SyncChoice choice)=>choice switch {
-        SyncChoice.Local=>T("Upload this local version to Google Drive","ლოკალური ვერსიის ატვირთვა Google Drive-ზე"),
+        SyncChoice.Local=>T("Replace the remote copy with this local version","დისტანციური ასლის შეცვლა ლოკალური ვერსიით"),
         SyncChoice.Skip=>T("Leave both copies and review again next sync","ორივე ასლის დატოვება შემდეგ სინქრონიზაციამდე"),
-        _=>T("Replace the local version with the Google Drive version","ლოკალური ასლის შეცვლა Google Drive-ის ვერსიით")
+        _=>T("Replace the local copy with this remote version","ლოკალური ასლის შეცვლა დისტანციური ვერსიით")
     };
     static string KindName(SyncKind kind)=>kind switch {
         SyncKind.Invoice=>L.Invoice, SyncKind.Client=>L.Client, SyncKind.Category=>T("Category","კატეგორია"),
@@ -77,7 +79,7 @@ internal sealed partial class SyncConflictDialog : Form
         this.conflicts=conflicts;
         this.confirm=confirm??(message=>MessageBox.Show(this,message,Text,MessageBoxButtons.YesNo,
             MessageBoxIcon.Warning,MessageBoxDefaultButton.Button2)==DialogResult.Yes);
-        Text=T("Resolve sync conflicts","სინქრონიზაციის კონფლიქტები")+"  •  Google Drive";
+        Text=T("Resolve sync conflicts","სინქრონიზაციის კონფლიქტები");
         Icon=Classic.AppIcon;
         StartPosition=FormStartPosition.CenterParent;
         MinimizeBox=ShowInTaskbar=false;
@@ -93,7 +95,7 @@ internal sealed partial class SyncConflictDialog : Form
         var header=new PaneHeader();
         var title=PaneHeader.Title(folder);
         hints.SetToolTip(title,folder);
-        header.Controls.AddRange([title,Symbol("Drive"),count]);
+        header.Controls.AddRange([title,Symbol("Sync"),count]);
         var info=new Panel{Dock=DockStyle.Top,Height=34,Padding=new Padding(9,3,8,2),TabIndex=1};
         Previous=ButtonFor("","Up",32);
         Next=ButtonFor("","Down",32);
@@ -107,13 +109,13 @@ internal sealed partial class SyncConflictDialog : Form
         info.Controls.AddRange([instructions,nav]);
         hints.SetToolTip(instructions,instructions.Text);
 
-        var left=new FlowLayoutPanel{Dock=DockStyle.Left,Padding=new Padding(4,8,0,0),Width=484,
+        var left=new FlowLayoutPanel{Dock=DockStyle.Left,Padding=new Padding(4,8,0,0),Width=500,
             WrapContents=false,TabIndex=0};
         var label=new Label{Text=T("All rows","ყველა რიგი"),
             Font=Luna.Toolbar,Width=110,Height=29,TextAlign=ContentAlignment.MiddleCenter,Margin=Padding.Empty};
         left.Controls.Add(label);
         foreach(var choice in Enum.GetValues<SyncChoice>()) {
-            var b=ButtonFor(Title(choice),IconKey(choice),118);
+            var b=ButtonFor(Title(choice),IconKey(choice),choice==SyncChoice.Drive?134:118);
             b.Tint=ComparisonActions<SyncChoice>.Tint(Bulk.Count);
             b.AccessibleName=label.Text+" • "+b.Text;
             b.AccessibleDescription=Description(choice)+T(" • All pages"," • ყველა გვერდი");
@@ -216,8 +218,8 @@ internal sealed partial class SyncConflictDialog : Form
         table.ColumnStyles.Add(new(SizeType.Percent,50));
         table.RowStyles.Add(new(SizeType.Absolute,Px(27)));
         int height=Px(27)+n+2;
-        string local=T("Local","ლოკალური");
-        string[] names=[T("Invoice / record","ინვოისი / ჩანაწერი"),local,L.Action,"Google Drive"];
+        string local=LocalLabel;
+        string[] names=[T("Invoice / record","ინვოისი / ჩანაწერი"),local,L.Action,RemoteLabel];
         for(int c=0;c<4;c++) table.Controls.Add(new Label{Text=names[c],Dock=DockStyle.Fill,Margin=Padding.Empty,
             Padding=new Padding(Px(7),0,Px(7),0),BackColor=Luna.PanelColor,Font=Luna.Bold,
             TextAlign=c==2?ContentAlignment.MiddleCenter:ContentAlignment.MiddleLeft},c,0);
@@ -260,7 +262,7 @@ internal sealed partial class SyncConflictDialog : Form
                 return drive?item.Drive:item.Local;
             }
             var left=Cell(Summary(false),local,1);
-            var right=Cell(Summary(true),"Google Drive",3);
+            var right=Cell(Summary(true),RemoteLabel,3);
             var commands=new ComparisonActions<SyncChoice>(caption,left,right,Enum.GetValues<SyncChoice>()
                 .Select(c=>new ComparisonOption<SyncChoice>(c,Title(c),Description(c),Picture(IconKey(c)))).ToArray(),
                 Picture("Undo"),hints){TabIndex=i};
@@ -318,8 +320,8 @@ internal sealed partial class SyncConflictDialog : Form
         int up=Count(SyncChoice.Local),down=Count(SyncChoice.Drive);
         int pending=conflicts.Count-up-down;
         if(up+down>0&&!confirm(T(
-            $"Replace entire invoices or records?\n\nReplace on Google Drive    {up}\nReplace on this computer    {down}\nLeave unresolved    {pending}\n\nBoth originals will be backed up locally.",
-            $"შეიცვალოს სრული ინვოისები ან ჩანაწერები?\n\nGoogle Drive-ზე    {up}\nამ კომპიუტერზე    {down}\nგადადებულია    {pending}\n\nორივე საწყისი ვერსია შეინახება ამ კომპიუტერზე."))) return;
+            $"Replace entire invoices or records?\n\nRemote copies to replace    {up}\nLocal copies to replace    {down}\nLeave unresolved    {pending}\n\nBoth originals will be backed up locally.",
+            $"შეიცვალოს სრული ინვოისები ან ჩანაწერები?\n\nდისტანციური ასლები შესაცვლელად    {up}\nლოკალური ასლები შესაცვლელად    {down}\nგადადებულია    {pending}\n\nორივე საწყისი ვერსია შეინახება ამ კომპიუტერზე."))) return;
         DialogResult=DialogResult.OK;
     }
 
