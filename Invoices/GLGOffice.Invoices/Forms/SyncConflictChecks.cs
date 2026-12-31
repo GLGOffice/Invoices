@@ -52,13 +52,16 @@ partial class MainForm
                 !rows[1].Other.Font.Bold||rows[3].Undo.Visible||dialog.Details.RowCount!=3||
                 dialog.Details.Rows[0].Cells[1].Style.Font?.Bold!=true||!dialog.Details.ReadOnly)
                 throw new InvalidOperationException("Mixed sync choices or detail selection");
+            dialog.CheckFit();
             CaptureWindow(dialog,"Conflicts");
             dialog.Apply.PerformClick();
             if(asked==null||dialog.DialogResult!=DialogResult.None||dialog.Choices.Count!=4)
                 throw new InvalidOperationException("Declined sync review lost pending choices");
             dialog.Size=dialog.MinimumSize;
             Application.DoEvents();
-            rows[4].Undo.Focus();
+            dialog.Next.PerformClick();
+            rows[^1].Undo.Focus();
+            dialog.CheckFit();
             CaptureWindow(dialog,"ConflictsSmall");
             dialog.CancelButton!.PerformClick();
             if(dialog.DialogResult!=DialogResult.Cancel)throw new InvalidOperationException("Cancel sync review");
@@ -83,5 +86,23 @@ partial class MainForm
             if(many.DialogResult!=DialogResult.OK)throw new InvalidOperationException("Confirm sync review");
             many.Close();
         }
+    }
+}
+
+
+internal sealed partial class SyncConflictDialog
+{
+    internal void CheckFit()
+    {
+        foreach (var label in new[]{count,instructions,pageLabel,decision}) {
+            if (!label.Visible) continue;
+            var size=TextRenderer.MeasureText(label.Text,label.Font,Size.Empty,
+                TextFormatFlags.NoPrefix|TextFormatFlags.SingleLine);
+            if (size.Width>label.Width||size.Height>label.Height)
+                throw new InvalidOperationException($"Clipped sync label {label.Text} needs {size} in {label.Size}");
+        }
+        if (viewport.VerticalScroll.Visible||viewport.HorizontalScroll.Visible||
+            !viewport.ClientRectangle.Contains(viewport.Controls[0].Bounds))
+            throw new InvalidOperationException($"Clipped page {viewport.Controls[0].Bounds} in {viewport.ClientRectangle}");
     }
 }

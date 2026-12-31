@@ -6,7 +6,12 @@ namespace GLGOffice.Invoices.Forms;
 // differences without offering unsafe field-level merges of linked data.
 internal sealed partial class SyncConflictDialog : Form
 {
-    const int PageSize=6;
+    const int MaxRows=6;
+    int pageSize;
+    int[] heights=[];
+    readonly FlowLayoutPanel nav=new(){Dock=DockStyle.Right,WrapContents=false,Width=144};
+    readonly Panel detailsPanel;
+    readonly Panel body=new(){Dock=DockStyle.Fill,Padding=new Padding(8,0,8,7),TabIndex=0};
     static string T(string en,string ka)=>L.English?en:ka;
     static string Title(SyncChoice choice)=>choice switch {
         SyncChoice.Local=>T("Use local","ლოკალური"),
@@ -35,8 +40,8 @@ internal sealed partial class SyncConflictDialog : Form
     readonly Label count=new(){Dock=DockStyle.Right,Width=370,TextAlign=ContentAlignment.MiddleRight,
         BackColor=Color.Transparent,Font=Luna.Toolbar};
     readonly Label instructions=new(){Dock=DockStyle.Fill,TextAlign=ContentAlignment.MiddleLeft,AutoEllipsis=true,
-        Text=T("Choose a whole invoice or record. Skipped and undecided rows return at the next sync.",
-            "აირჩიეთ სრული ვერსია. გამოტოვებული ჩანაწერები შემდეგ სინქრონიზაციაზე დაბრუნდება.")};
+        Text=T("Choose a whole invoice or record. Unresolved rows return at the next sync.",
+            "აირჩიეთ სრული ვერსია. გადადებულ ჩანაწერებს შემდეგ ჯერზე ისევ ნახავთ.")};
     readonly Panel viewport=new(){Dock=DockStyle.Fill,AutoScroll=true,Margin=Padding.Empty};
     readonly Label pageLabel=new(){Width=72,TextAlign=ContentAlignment.MiddleCenter,Height=27,Margin=Padding.Empty};
     readonly List<Label> captions=[];
@@ -81,7 +86,7 @@ internal sealed partial class SyncConflictDialog : Form
         Font=Luna.Body;
         ForeColor=Luna.Ink;
         BackColor=Luna.Wash;
-        int tallest=conflicts.Chunk(PageSize).Max(group=>group.Sum(c=>c.Kind==SyncKind.Invoice?48:37));
+        int tallest=conflicts.Chunk(MaxRows).Max(group=>group.Sum(c=>c.Kind==SyncKind.Invoice?48:37));
         ClientSize=new Size(994,305+tallest);
         MinimumSize=new Size(792,Math.Min(480,Height));
 
@@ -90,7 +95,6 @@ internal sealed partial class SyncConflictDialog : Form
         hints.SetToolTip(title,folder);
         header.Controls.AddRange([title,Symbol("Drive"),count]);
         var info=new Panel{Dock=DockStyle.Top,Height=34,Padding=new Padding(9,3,8,2),TabIndex=1};
-        var nav=new FlowLayoutPanel{Dock=DockStyle.Right,WrapContents=false,Width=144,Visible=conflicts.Count>PageSize};
         Previous=ButtonFor("","Up",32);
         Next=ButtonFor("","Down",32);
         Previous.AccessibleName=T("Previous page","წინა გვერდი");
@@ -105,14 +109,14 @@ internal sealed partial class SyncConflictDialog : Form
 
         var left=new FlowLayoutPanel{Dock=DockStyle.Left,Padding=new Padding(4,8,0,0),Width=484,
             WrapContents=false,TabIndex=0};
-        var label=new Label{Text=conflicts.Count>PageSize?T("All pages","ყველა გვერდი"):T("All rows","ყველა რიგი"),
+        var label=new Label{Text=T("All rows","ყველა რიგი"),
             Font=Luna.Toolbar,Width=110,Height=29,TextAlign=ContentAlignment.MiddleCenter,Margin=Padding.Empty};
         left.Controls.Add(label);
         foreach(var choice in Enum.GetValues<SyncChoice>()) {
             var b=ButtonFor(Title(choice),IconKey(choice),118);
             b.Tint=ComparisonActions<SyncChoice>.Tint(Bulk.Count);
             b.AccessibleName=label.Text+" • "+b.Text;
-            b.AccessibleDescription=Description(choice);
+            b.AccessibleDescription=Description(choice)+T(" • All pages"," • ყველა გვერდი");
             hints.SetToolTip(b,b.AccessibleName+Environment.NewLine+b.AccessibleDescription);
             b.Click+=(_,_)=>{
                 foreach(var conflict in conflicts) choices[conflict]=choice;
@@ -133,37 +137,66 @@ internal sealed partial class SyncConflictDialog : Form
         right.Controls.AddRange([Apply,close]);
         footer.Controls.AddRange([left,right]);
 
-        var body=new Panel{Dock=DockStyle.Fill,Padding=new Padding(8,0,8,7),TabIndex=0};
-        body.Controls.AddRange([viewport,CreateDetails()]);
+        detailsPanel=CreateDetails();
+        body.Controls.AddRange([viewport,detailsPanel]);
         Controls.AddRange([body,info,header,footer]);
-        Load+=(_,_)=>ChangePage(0);
-        Shown+=(_,_)=>FocusFirst();
+        Load+=(_,_)=>{
+            MeasurePages();
+            body.SizeChanged+=(_,_)=>FitPage();
+            DpiChanged+=(_,_)=>BeginInvoke(MeasurePages);
+        };
+        Shown+=(_,_)=>FocusRow(0);
     }
 
     PictureBox Symbol(string key)=>new(){Image=Picture(key),Width=28,Dock=DockStyle.Left,
         SizeMode=PictureBoxSizeMode.CenterImage,BackColor=Color.Transparent};
 
-    void FocusFirst()
+    int RowHeight(SyncConflict row)=>LogicalToDeviceUnits(row.Kind==SyncKind.Invoice?47:36);
+
+    // Keep the column headers and focused row fully visible. On a short window
+    // page through fewer complete rows instead of clipping a partially visible one.
+    void MeasurePages()
     {
-        var first=Rows[0];
+        heights=Enumerable.Range(1,Math.Min(MaxRows,conflicts.Count)).Select(n=>
+            LogicalToDeviceUnits(27)+2+conflicts.Chunk(n).Max(group=>group.Sum(RowHeight)+group.Length)).ToArray();
+        pageSize=0;
+        FitPage();
+    }
+
+    void FitPage()
+    {
+        int room=body.DisplayRectangle.Height;
+        int capacity=Math.Max(1,Array.FindLastIndex(heights,h=>h<=room-LogicalToDeviceUnits(151))+1);
+        detailsPanel.Height=Math.Max(LogicalToDeviceUnits(115),room-heights[capacity-1]);
+        if(capacity==pageSize) return;
+        pageSize=capacity;
+        int keep=Math.Max(0,active);
+        ChangePage(keep/pageSize,keep);
+    }
+
+    void FocusRow(int index)
+    {
+        var first=Rows[index];
         if(first.Undo.Visible) first.Undo.Focus();
         else first.Commands[SyncChoice.Local].Focus();
     }
 
-    void ChangePage(int index)
+    void ChangePage(int index,int? keep=null)
     {
-        if(index<0 || index*PageSize>=conflicts.Count) return;
+        if(index<0 || index*pageSize>=conflicts.Count) return;
+        bool focus=keep==null||viewport.ContainsFocus;
         page=index;
+        nav.Visible=conflicts.Count>pageSize;
         Previous.Enabled=page>0;
-        Next.Enabled=(page+1)*PageSize<conflicts.Count;
-        pageLabel.Text=$"{page+1} / {(conflicts.Count+PageSize-1)/PageSize}";
+        Next.Enabled=(page+1)*pageSize<conflicts.Count;
+        pageLabel.Text=$"{page+1} / {(conflicts.Count+pageSize-1)/pageSize}";
         viewport.SuspendLayout();
         viewport.AutoScrollPosition=Point.Empty;
         while(viewport.Controls.Count>0) viewport.Controls[0].Dispose();
         Rows.Clear();
         captions.Clear();
-        int start=page*PageSize;
-        int n=Math.Min(PageSize,conflicts.Count-start);
+        int start=page*pageSize;
+        int n=Math.Min(pageSize,conflicts.Count-start);
         int Px(int size)=>LogicalToDeviceUnits(size);
         var table=new TableLayoutPanel {Dock=DockStyle.Top,Margin=Padding.Empty,BackColor=Luna.Edge,
             CellBorderStyle=TableLayoutPanelCellBorderStyle.Single,ColumnCount=4,RowCount=n+1};
@@ -184,11 +217,11 @@ internal sealed partial class SyncConflictDialog : Form
             int row=i, number=start+i;
             var item=conflicts[number];
             var color=i%2==0?Luna.Paper:Luna.Wash;
-            int h=Px(item.Kind==SyncKind.Invoice?47:36);
+            int h=RowHeight(item);
             table.RowStyles.Add(new(SizeType.Absolute,h));
             height+=h;
             string caption=KindName(item.Kind)+" • "+item.Name;
-            var name=new Label{Text=item.Name,UseMnemonic=false,AccessibleName=caption,Dock=DockStyle.Fill,
+            var name=new Label{Text=item.Name.Replace("   •   ","\n"),UseMnemonic=false,AccessibleName=caption,Dock=DockStyle.Fill,
                 AutoEllipsis=true,TextAlign=ContentAlignment.MiddleLeft,BackColor=color,Margin=Padding.Empty,
                 Padding=new Padding(Px(30),0,Px(4),0),Cursor=Cursors.Hand};
             var glyph=Symbol(item.Kind switch { SyncKind.Invoice=>"Invoice",SyncKind.Price=>"Bank",
@@ -242,8 +275,9 @@ internal sealed partial class SyncConflictDialog : Form
         viewport.Controls.Add(table);
         viewport.ResumeLayout(true);
         RefreshSummary();
-        SelectRow(start);
-        if(Visible) FocusFirst();
+        int selected=keep??start;
+        SelectRow(selected);
+        if(Visible&&focus) FocusRow(selected-start);
     }
 
     SyncChoice? Choice(SyncConflict item)=>choices.TryGetValue(item,out var choice)?choice:null;
@@ -261,6 +295,8 @@ internal sealed partial class SyncConflictDialog : Form
         int up=Count(SyncChoice.Local),down=Count(SyncChoice.Drive);
         count.Text=T($"Reviewed  {choices.Count} / {conflicts.Count}     •     Upload  {up}     •     Download  {down}",
             $"განხილული  {choices.Count} / {conflicts.Count}    •    ატვირთვა  {up}    •    ჩამოტვირთვა  {down}");
+        count.Width=TextRenderer.MeasureText(count.Text,count.Font,Size.Empty,
+            TextFormatFlags.SingleLine|TextFormatFlags.NoPrefix).Width+LogicalToDeviceUnits(12);
         Apply.Enabled=choices.Count>0;
     }
 

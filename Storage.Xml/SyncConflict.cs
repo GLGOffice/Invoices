@@ -38,8 +38,9 @@ public sealed class SyncConflict
 
     public static SyncConflict Invoice(string file,InvoiceType a,InvoiceType b)
     {
-        static string Caption(InvoiceType bill)=>string.Create(CultureInfo.InvariantCulture,
-            $"{bill.Number}   •   {bill.Date:dd'/'MM'/'yyyy}   •   {bill.Items.Sum(i=>i.Quantity*i.UnitPrice):0.00} ₾\n{bill.Client.Name}");
+        string Caption(InvoiceType bill)=>(a.Number==b.Number&&file.Contains(bill.Number,StringComparison.Ordinal)?"":bill.Number+"   •   ")+
+            string.Create(CultureInfo.InvariantCulture,
+            $"{bill.Date:dd'/'MM'/'yyyy}   •   {bill.Items.Sum(i=>i.Quantity*i.UnitPrice):0.00} ₾\n{bill.Client.Name}");
         return new(SyncKind.Invoice,file,Caption(a),Caption(b),a,b);
     }
 

@@ -36,7 +36,7 @@ internal sealed partial class SyncConflictDialog
     {
         active=number;
         for(int i=0;i<captions.Count;i++) {
-            bool selected=page*PageSize+i==number;
+            bool selected=page*pageSize+i==number;
             var label=captions[i];
             label.Font=selected?Luna.Bold:Luna.Body;
             label.BackColor=selected?(Luna.Contrast?SystemColors.Highlight:Luna.PanelColor):Rows[i].BackColor;
@@ -49,7 +49,7 @@ internal sealed partial class SyncConflictDialog
     {
         if(active<0) return;
         var row=conflicts[active];
-        var commands=Rows[active%PageSize];
+        var commands=Rows[active%pageSize];
         detailTitle.Text=KindName(row.Kind)+"   •   "+row.Name;
         hints.SetToolTip(detailTitle,detailTitle.Text);
         decision.Text=Choice(row) switch {

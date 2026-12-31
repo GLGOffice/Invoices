@@ -51,4 +51,4 @@ KeepLocal=table_row_delete
 Skip=table_select_row
 UseDrive=table_row_insert
 Undo=arrow_undo
-Category=tag
+Category=tag_red
