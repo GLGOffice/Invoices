@@ -1,6 +1,30 @@
 <xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:c="urn:glgoffice:clients:v1" targetNamespace="urn:glgoffice:clients:v1" elementFormDefault="qualified" version="1.0">
   <xs:simpleType name="Text"><xs:restriction base="xs:token"><xs:minLength value="1"/></xs:restriction></xs:simpleType>
   <xs:simpleType name="Id"><xs:restriction base="xs:string"><xs:pattern value="[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"/></xs:restriction></xs:simpleType>
+  <xs:simpleType name="EntityType"><xs:restriction base="xs:string">
+    <xs:enumeration value="Auto"/>
+    <xs:enumeration value="Individual"/>
+    <xs:enumeration value="Company"/>
+    <xs:enumeration value="SmallBusiness"/>
+    <xs:enumeration value="Government"/>
+    <xs:enumeration value="Market"/>
+    <xs:enumeration value="Warehouse"/>
+    <xs:enumeration value="Workshop"/>
+    <xs:enumeration value="Factory"/>
+    <xs:enumeration value="Branch"/>
+    <xs:enumeration value="Group"/>
+    <xs:enumeration value="Transport"/>
+  </xs:restriction></xs:simpleType>
+  <xs:complexType name="Logo">
+    <xs:choice>
+      <xs:element name="Data"><xs:simpleType><xs:restriction base="xs:base64Binary">
+        <xs:minLength value="33"/><xs:maxLength value="262144"/>
+      </xs:restriction></xs:simpleType></xs:element>
+      <xs:element name="Href"><xs:simpleType><xs:restriction base="xs:string">
+        <xs:length value="79"/><xs:pattern value="ClientLogo-[0-9a-f]{64}[.]png"/>
+      </xs:restriction></xs:simpleType></xs:element>
+    </xs:choice>
+  </xs:complexType>
   <xs:complexType name="Contact">
     <xs:attribute name="label" type="c:Text" use="required"/>
     <xs:attribute name="isPrimary" type="xs:boolean" use="required"/>
@@ -51,7 +75,9 @@
           <xs:element name="Link" minOccurs="0" maxOccurs="unbounded"><xs:complexType>
             <xs:attribute name="targetId" type="c:Id" use="required"/><xs:attribute name="label" type="c:Text" use="required"/>
           </xs:complexType></xs:element>
+          <xs:element name="Logo" type="c:Logo" minOccurs="0"/>
         </xs:sequence>
+        <xs:attribute name="entityType" type="c:EntityType" default="Auto"/>
         <xs:attribute name="createdUtc" type="xs:dateTime"/>
         <xs:attribute name="id" type="c:Id" use="required"/>
         <xs:attribute name="updatedUtc" type="xs:dateTime" use="required"/>

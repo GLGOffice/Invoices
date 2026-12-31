@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.0-beta.11
+
+- Preserve the optional V1 entity types and embedded logos introduced in Clients 1.0.0-beta.15. Update both apps on each machine.
+- Transfer only referenced, content-addressed client logos alongside Clients.xml. Verify incoming PNG files before writing them.
+- Show a compact image fingerprint and named entity types during conflict review. Leave skipped versions independent.
+
 ## 1.0.0-beta.10
 
 - Review competing edits to invoices, clients, categories and prices before Google Drive sync writes any files. Inspect the changed fields and choose the local or Drive version, or skip the record.

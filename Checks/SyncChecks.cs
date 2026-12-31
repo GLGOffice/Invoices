@@ -146,5 +146,51 @@ internal static class SyncChecks
         check(log.Any(s=>s.StartsWith("! Clients"))&&InvoiceDirectory.Read(mirror.Cache).Prices.Records.Single().Amount==7&&
             InvoiceDirectory.Parse<ClientList>(remote.Files["Clients.xml"]).Records.Single().City=="new remote",
             "Concurrent client edits invalidate the directory review");
+
+        var logos=new Workspace(Path.Combine(folder,"logo-review"));
+        logos.Select("demo","logo");
+        var drive=new FakeFolder();
+        var png=Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=");
+        string namePng=ClientLogo.FileName(png);
+        var one=Records("Logo",1,0);
+        var profile=one.Clients.Records.Single();
+        profile.EntityType=EntityType.Workshop;
+        profile.Logo=new(){Href=namePng};
+        one.Save(logos.Cache);
+        var pathPng=Path.Combine(logos.Cache,namePng);
+        File.WriteAllBytes(pathPng,png);
+        File.WriteAllBytes(Path.Combine(logos.Cache,"other.png"),png);
+        log=await logos.Sync(drive,progress,default);
+        check(!log.Any(s=>s.StartsWith('!'))&&drive.Files[namePng].SequenceEqual(png)&&!drive.Files.ContainsKey("other.png"),
+            "Sync uploads referenced logos only");
+        File.Delete(pathPng);
+        drive.Files[namePng]=[0,1,2];
+        log=await logos.Sync(drive,progress,default);
+        check(log.Any(s=>s.StartsWith("! Clients"))&&!File.Exists(pathPng),"Reject corrupt Drive logo before storing it");
+        drive.Files[namePng]=png;
+        await logos.Sync(drive,progress,default);
+        check(File.ReadAllBytes(pathPng).SequenceEqual(png)&&(await logos.Sync(drive,progress,default)).Count==0,
+            "Restore missing linked image and converge without duplicates");
+        var remoteProfile=InvoiceDirectory.Parse<ClientList>(drive.Files["Clients.xml"]);
+        var changedProfile=remoteProfile.Records.Single();
+        changedProfile.Logo=new(){Data=png};
+        changedProfile.EntityType=EntityType.Government;
+        drive.Files["Clients.xml"]=InvoiceDirectory.Encode(remoteProfile);
+        var details=SyncConflict.ClientRecord(profile,changedProfile).Differences;
+        check(details.Any(x=>x.Field=="Logo.Data"&&x.Drive!.StartsWith("PNG")&&x.Drive.Length<60)&&
+            details.Any(x=>x.Field=="EntityType"&&x.Local=="Workshop"&&x.Drive=="Government"),
+            "Review shows logo digest and named entity types without Base64");
+        File.Delete(pathPng);
+        profile.Name="Local";
+        profile.UpdatedUtc=time.AddDays(1);
+        one.Save(logos.Cache);
+        await logos.Sync(drive,progress,default,(rows,_)=>Task.FromResult<IReadOnlyDictionary<SyncConflict,SyncChoice>?>(
+            rows.ToDictionary(r=>r,r=>SyncChoice.Skip)));
+        check(!File.Exists(pathPng)&&logos.DirectoryData.Clients.Records.Single().Logo?.Href==namePng,"Skip does not transfer unconfirmed images");
+        await logos.Sync(drive,progress,default,(rows,_)=>Task.FromResult<IReadOnlyDictionary<SyncConflict,SyncChoice>?>(
+            rows.ToDictionary(r=>r,r=>SyncChoice.Drive)));
+        var synced=InvoiceDirectory.Read(logos.Cache).Clients.Records.Single();
+        check(synced.EntityType==EntityType.Government&&synced.Logo?.Data?.SequenceEqual(png)==true,
+            "Selected embedded logo and enum survive directory conflict resolution");
     }
 }
