@@ -62,9 +62,10 @@ internal sealed partial class SyncConflictDialog
         try {
             Details.Rows.Clear();
             foreach(var diff in row.Differences) {
-                int index=Details.Rows.Add(Field(diff.Field),diff.Local??"—",diff.Drive??"—");
+                string field=Field(diff.Field,diff.ProductName);
+                int index=Details.Rows.Add(field,diff.Local??"—",diff.Drive??"—");
                 var cells=Details.Rows[index].Cells;
-                cells[0].ToolTipText=diff.Field;
+                cells[0].ToolTipText=diff.Article==null?field:field+Environment.NewLine+L.Sku+" • "+diff.Article;
                 void Style(int col,ValueMark mark,string? value) {
                     if(value==null) return;
                     var style=cells[col].Style;
@@ -80,9 +81,10 @@ internal sealed partial class SyncConflictDialog
         } finally { Details.ResumeLayout(true); }
     }
 
-    static string Field(string path)=>string.Join(" • ",path.Split('.').Select(part=>{
+    static string Field(string path,string? productName=null)=>string.Join(" • ",path.Split('.').Select(part=>{
         var split=part.IndexOf('[');
         var key=split<0?part:part[..split];
+        if (key=="Items" && split>=0 && productName!=null) return "#"+part[(split+1)..^1]+"  "+productName;
         string title=key switch {
             "Supplier"=>L.Seller, "Client"=>L.Client, "Name"=>L.LegalName, "TradeName"=>L.Brand,
             "TaxId"=>L.VATID, "Phone"=>L.Phone, "City"=>L.City, "Address"=>L.Address,

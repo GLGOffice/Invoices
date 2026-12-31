@@ -8,7 +8,11 @@ namespace GLGOffice.Invoices.Services;
 
 public enum SyncChoice { Local, Skip, Drive }
 public enum SyncKind { Invoice, Client, Category, Price }
-public sealed record SyncDifference(string Field, string? Local, string? Drive);
+public sealed record SyncDifference(string Field, string? Local, string? Drive)
+{
+    public string? ProductName { get; init; }
+    public string? Article { get; init; }
+}
 
 // A null result cancels the entire review. An omitted row stays unresolved.
 // Keys are the exact preview objects, never a potentially duplicate display name.
@@ -33,7 +37,19 @@ public sealed class SyncConflict
         var b=Fields(right);
         Differences=Array.AsReadOnly(a.Keys.Union(b.Keys,StringComparer.Ordinal)
             .Select(key=>new SyncDifference(key,a.GetValueOrDefault(key),b.GetValueOrDefault(key)))
-            .Where(d=>d.Local!=d.Drive).OrderBy(d=>d.Field=="UpdatedUtc").ToArray());
+            .Where(d=>d.Local!=d.Drive).OrderBy(d=>d.Field=="UpdatedUtc")
+            .Select(d=>DescribeLine(d,a,b)).ToArray());
+    }
+
+    // Never infer that two lines are the same product from a reused SKU alone.
+    static SyncDifference DescribeLine(SyncDifference diff,Dictionary<string,string> a,Dictionary<string,string> b)
+    {
+        if(!diff.Field.StartsWith("Items[",StringComparison.Ordinal)) return diff;
+        var prefix=diff.Field[..(diff.Field.IndexOf('.')+1)];
+        if(!a.TryGetValue(prefix+"Name",out var name)||name!=b.GetValueOrDefault(prefix+"Name")||
+            a.GetValueOrDefault(prefix+"Article")!=b.GetValueOrDefault(prefix+"Article")||
+            a.GetValueOrDefault(prefix+"Unit")!=b.GetValueOrDefault(prefix+"Unit")) return diff;
+        return diff with { ProductName=name, Article=a.GetValueOrDefault(prefix+"Article") };
     }
 
     public static SyncConflict Invoice(string file,InvoiceType a,InvoiceType b)

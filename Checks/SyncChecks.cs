@@ -25,6 +25,14 @@ internal static class SyncChecks
         }
         var a=Bill("local");
         var b=Bill("drive");
+        var original=Documents.Load<InvoiceType>(source);
+        var changedLine=Documents.Load<InvoiceType>(source);
+        changedLine.Items[0].Quantity++;
+        var amount=SyncConflict.Invoice("items.xml",original,changedLine).Differences.Single();
+        changedLine.Items[0].Name="Another product";
+        check(amount.ProductName==original.Items[0].Name&&amount.Article==original.Items[0].Article&&
+            SyncConflict.Invoice("items.xml",original,changedLine).Differences.All(d=>d.ProductName==null),
+            "A reused SKU cannot label a different product as the same invoice line");
         string[] names=["one.xml","two.xml","skip.xml"];
         foreach(var name in names) {
             File.WriteAllBytes(FileFor(name),a);
@@ -98,7 +106,7 @@ internal static class SyncChecks
         await Sync();
         Records("here",2,1).Save(mirror.Cache);
         Publish(Records("there",3,2));
-        var original=remote.Files["Prices.xml"];
+        var originalPrices=remote.Files["Prices.xml"];
         bool all=false;
         log=await Sync(rows=>{
             all=rows.Count==3&&rows.Select(r=>r.Kind).Distinct().Count()==3&&
@@ -110,7 +118,7 @@ internal static class SyncChecks
         check(all&&!log.Any(s=>s.StartsWith('!'))&&mirror.DirectoryData.Categories.Records.Single().Label=="there"&&
             InvoiceDirectory.Parse<ClientList>(remote.Files["Clients.xml"]).Records.Single().City=="here"&&
             mirror.DirectoryData.Clients.Records.Single().City=="here","Directory choices respect older winners and newer winners");
-        check(mirror.DirectoryData.Prices.Records.Single().Amount==2&&remote.Files["Prices.xml"].SequenceEqual(original),
+        check(mirror.DirectoryData.Prices.Records.Single().Amount==2&&remote.Files["Prices.xml"].SequenceEqual(originalPrices),
             "Skipped price preserves both copies");
         bool priceOnly=false;
         await Sync(rows=>{

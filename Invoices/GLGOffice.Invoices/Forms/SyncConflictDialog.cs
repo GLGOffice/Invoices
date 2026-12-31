@@ -257,7 +257,10 @@ internal sealed partial class SyncConflictDialog : Form
                 Picture("Undo"),hints){TabIndex=i};
             Rows.Add(commands);
             foreach(Control part in new Control[]{name,glyph,left,right})
-                part.Click+=(_,_)=>SelectRow(number);
+                part.Click+=(_,_)=>{
+                    // Do not leave Space bound to another row after a mouse selection.
+                    if(!commands.ContainsFocus) FocusRow(row);
+                };
             commands.Activated+=()=>SelectRow(number);
             commands.Chosen+=choice=>{
                 var prior=Choice(item);

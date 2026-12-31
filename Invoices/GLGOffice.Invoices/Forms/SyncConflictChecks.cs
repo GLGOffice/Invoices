@@ -33,6 +33,7 @@ partial class MainForm
             dialog.Show(this);Application.DoEvents();
             var rows=dialog.Rows;
             if(dialog.Apply.Enabled||rows.Count!=5||dialog.Details.RowCount!=3||
+                !dialog.Details.Rows[0].Cells[0].Value!.ToString()!.Contains(local.Items[0].Name)||
                 rows.Any(r=>r.Commands.Count!=3||r.Commands.Values.Any(b=>!b.Visible||!b.Enabled||b.Image==null)))
                 throw new InvalidOperationException("Invalid sync review");
             CaptureWindow(dialog,"ConflictsInitial");
