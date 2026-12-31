@@ -54,6 +54,8 @@ partial class MainForm
                 dialog.Details.Rows[0].Cells[1].Style.Font?.Bold!=true||!dialog.Details.ReadOnly)
                 throw new InvalidOperationException("Mixed sync choices or detail selection");
             dialog.CheckFit();
+            if(dialog.Details.DisplayedRowCount(false)!=dialog.Details.RowCount)
+                throw new InvalidOperationException("Example invoice differences should fit at the default size");
             CaptureWindow(dialog,"Conflicts");
             dialog.Apply.PerformClick();
             if(asked==null||dialog.DialogResult!=DialogResult.None||dialog.Choices.Count!=4)

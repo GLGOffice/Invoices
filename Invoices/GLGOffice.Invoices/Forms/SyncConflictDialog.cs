@@ -167,11 +167,20 @@ internal sealed partial class SyncConflictDialog : Form
     {
         int room=body.DisplayRectangle.Height;
         int capacity=Math.Max(1,Array.FindLastIndex(heights,h=>h<=room-LogicalToDeviceUnits(151))+1);
-        detailsPanel.Height=Math.Max(LogicalToDeviceUnits(115),room-heights[capacity-1]);
-        if(capacity==pageSize) return;
+        if(capacity==pageSize) {
+            SizeDetails();
+            return;
+        }
         pageSize=capacity;
         int keep=Math.Max(0,active);
         ChangePage(keep/pageSize,keep);
+    }
+
+    void SizeDetails()
+    {
+        if(viewport.Controls.Count==0) return;
+        detailsPanel.Height=Math.Max(LogicalToDeviceUnits(115),
+            body.DisplayRectangle.Height-viewport.Controls[0].Height);
     }
 
     void FocusRow(int index)
@@ -276,6 +285,7 @@ internal sealed partial class SyncConflictDialog : Form
         table.Height=height;
         table.ResumeLayout();
         viewport.Controls.Add(table);
+        SizeDetails();
         viewport.ResumeLayout(true);
         RefreshSummary();
         int selected=keep??start;

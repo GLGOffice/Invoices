@@ -27,7 +27,8 @@ internal sealed partial class SyncConflictDialog
         Details.DefaultCellStyle.Alignment=DataGridViewContentAlignment.MiddleLeft;
         foreach(string title in new[]{T("Changed field","შეცვლილი ველი"),T("Local","ლოკალური"),"Google Drive"})
             Details.Columns.Add(new DataGridViewTextBoxColumn{HeaderText=title,SortMode=DataGridViewColumnSortMode.NotSortable});
-        Details.Columns[0].FillWeight=80;
+        // Long product names share this column with the translated field label.
+        Details.Columns[0].FillWeight=110;
         panel.Controls.AddRange([Details,caption]);
         return panel;
     }
