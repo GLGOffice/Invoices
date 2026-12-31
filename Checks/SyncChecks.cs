@@ -9,6 +9,20 @@ internal static class SyncChecks
     {
         var mirror=new Workspace(Path.Combine(folder,"review"));
         mirror.Select("test","folder");
+        var firstFolder=new Library{Account="test",Folder="folder"};
+        var secondFolder=new Library{Account="test",Folder="another"};
+        var preference=Path.Combine(folder,"review","Library.xml");
+        Directory.CreateDirectory(preference); // Force preference persistence to fail.
+        bool failed=false;
+        try { mirror.SelectAndRemember(secondFolder); }
+        catch(Exception e) when(e is IOException or UnauthorizedAccessException) { failed=true; }
+        check(failed&&mirror.Matches(firstFolder)&&!mirror.Matches(secondFolder),
+            "A failed folder preference write cannot point an old remote at a different local mirror");
+        Directory.Delete(preference);
+        mirror.SelectAndRemember(secondFolder);
+        check(mirror.Matches(Documents.Load<Library>(preference))&&mirror.Matches(secondFolder),
+            "The persisted sync identity and active mirror switch together");
+        mirror.SelectAndRemember(firstFolder);
         var remote=new FakeFolder();
         var progress=new Progress<string>();
         Task<List<string>> Sync(Func<IReadOnlyList<SyncConflict>,IReadOnlyDictionary<SyncConflict,SyncChoice>?>? choose=null,
@@ -40,6 +54,10 @@ internal static class SyncChecks
         }
         remote.Files["download.xml"]=b;
         var log=await Sync(rows=>{
+            bool refused=false;
+            try { mirror.SelectAndRemember(secondFolder); } catch(IOException){refused=true;}
+            check(refused&&mirror.Matches(firstFolder)&&mirror.Matches(Documents.Load<Library>(preference)),
+                "Changing folders during review cannot redirect sync");
             check(rows.Count==3&&rows.All(r=>r.Kind==SyncKind.Invoice&&r.Differences.Single()==new SyncDifference("Note","local","drive")),
                 "First-sync mismatches expose the actual changes");
             return null;

@@ -3,6 +3,7 @@
 ## 1.0.0-beta.12
 
 - Use Local and Remote throughout sync conflict review in English and Georgian. Keep Google Drive on the add-on, account and folder controls.
+- Keep the selected Google Drive folder paired with its local mirror when saving preferences fails. Block switching folders during sync.
 - Preserve independent edits to clients, categories and prices. Stop conflicting saves before writing any directory records.
 - Protect existing non-invoice XML, including legacy inventory. Coordinate invoice saves with sync and detect removed files.
 - Keep the saved invoice active and offer a retry if updating client details or prices fails.

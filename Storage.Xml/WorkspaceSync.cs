@@ -35,6 +35,14 @@ public partial class Workspace
     public async Task<List<string>> Sync(IRemoteFolder remote,IProgress<string> progress,CancellationToken ct,
         SyncReviewer? review)
     {
+        EnterWorkspace();
+        try { return await SyncActive(remote,progress,ct,review); }
+        finally { LeaveWorkspace(); }
+    }
+
+    async Task<List<string>> SyncActive(IRemoteFolder remote,IProgress<string> progress,CancellationToken ct,
+        SyncReviewer? review)
+    {
         string root=Root;
         var entries=Index(await remote.List(ct));
         var names=entries.Select(x=>x.Key).Where(Safe).Concat(Directory.GetFiles(Cache).Select(f=>Path.GetFileName(f)).Where(Safe))

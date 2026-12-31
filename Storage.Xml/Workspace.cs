@@ -59,9 +59,35 @@ public partial class Workspace(string home)
         InvoiceDirectory.Atomic(Path.Combine(backup,"Clients-"+Hash(data)+".xml"),data);
         return next;
     }
-    public void Select(string? account=null,string? folder=null)
+    int busy;
+    void EnterWorkspace()
     {
-        var root=Path.Combine(home,folder==null?"Local":Hash(System.Text.Encoding.UTF8.GetBytes(account+"|"+folder)));
+        if(Interlocked.CompareExchange(ref busy,1,0)!=0)
+            throw new IOException(Message("A sync or folder change is in progress.","მიმდინარეობს სინქრონიზაცია ან საქაღალდის შეცვლა."));
+    }
+    void LeaveWorkspace()=>Volatile.Write(ref busy,0);
+    string RootFor(string? account,string? folder)=>
+        Path.Combine(home,folder==null?"Local":Hash(System.Text.Encoding.UTF8.GetBytes(account+"|"+folder)));
+    public bool Matches(Library library)=>Root==RootFor(library.Account,library.Folder);
+    public void Select(string? account=null,string? folder=null)=>Switch(account,folder,null);
+    public void SelectAndRemember(Library library)=>Switch(library.Account,library.Folder,library);
+    void Switch(string? account,string? folder,Library? remember)
+    {
+        EnterWorkspace();
+        try
+        {
+            var root=RootFor(account,folder);
+            var data=ReadDirectory(root);
+            // Publish the active mirror only when both its contents and the
+            // preference are ready. A failed write must leave the old pair intact.
+            if(remember!=null)Documents.Write(Path.Combine(home,"Library.xml"),remember);
+            DirectoryData=data;
+            Root=root;
+        }
+        finally { LeaveWorkspace(); }
+    }
+    static InvoiceDirectory ReadDirectory(string root)
+    {
         Directory.CreateDirectory(Path.Combine(root,"Invoices"));
         var file=Path.Combine(root,"Invoices","Clients.xml");
         var cache=Path.GetDirectoryName(file)!;
@@ -73,8 +99,7 @@ public partial class Workspace(string home)
             InvoiceDirectory.Atomic(pricePath,InvoiceDirectory.Encode(next.Prices));
             InvoiceDirectory.Atomic(file,InvoiceDirectory.Encode(next.Clients));
         }
-        DirectoryData=InvoiceDirectory.Read(cache);
-        Root=root;
+        return InvoiceDirectory.Read(cache);
     }
     public StockIndex Stock {get;set;}=new([]);
     public void Remember(InvoiceType bill,DateTime? when=null)
